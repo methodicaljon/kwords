@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url';
 import {
   TRIAL_DAYS,
   applySubscriptionEvent,
+  CHECKOUT_PRICES,
   billingIsEntitled,
+  isLifetimeRow,
   billingNormalizeCurrency,
   buildCheckoutFields,
   checkoutBlockReason,
@@ -128,6 +130,15 @@ test('checkout session is a 30-day subscription that always collects a card', ()
   });
   assert.equal(again['subscription_data[trial_period_days]'], undefined);
   assert.equal(again.payment_method_collection, 'always');
+
+  const lifetime = buildCheckoutFields({
+    priceId: CHECKOUT_PRICES.lifetime, customerId: 'cus_abc', userId: USER, currency: 'usd',
+    successUrl: urls.success, cancelUrl: urls.cancel, lifetime: true, trial: false,
+  });
+  assert.equal(lifetime.mode, 'payment');
+  assert.equal(lifetime['subscription_data[trial_period_days]'], undefined);
+  assert.equal(lifetime['line_items[0][price]'], CHECKOUT_PRICES.lifetime);
+  assert.equal(lifetime['metadata[price_id]'], CHECKOUT_PRICES.lifetime);
   assert.equal(shouldGrantTrial(null), true);
   assert.equal(shouldGrantTrial({ status: 'incomplete' }), true);
   assert.equal(shouldGrantTrial({ stripe_subscription_id: 'sub_123', status: 'canceled' }), false);
@@ -230,6 +241,29 @@ test('subscription events write status and ignore stale or unrelated ones', () =
   });
   assert.equal(firstCheckout.patch.status, 'incomplete');
   assert.equal(firstCheckout.patch.stripe_customer_id, 'cus_new');
+
+  const lifetimePay = applySubscriptionEvent({
+    existing: null,
+    event: {
+      created: 20,
+      type: 'checkout.session.completed',
+      data: { object: { mode: 'payment', payment_status: 'paid', customer: 'cus_life', currency: 'usd', metadata: { supabase_user_id: USER, price_id: CHECKOUT_PRICES.lifetime } } },
+    },
+  });
+  assert.equal(lifetimePay.action, 'upsert');
+  assert.equal(lifetimePay.patch.status, 'active');
+  assert.equal(lifetimePay.patch.price_id, CHECKOUT_PRICES.lifetime);
+  assert.equal(lifetimePay.patch.stripe_subscription_id, null);
+  assert.equal(lifetimePay.patch.current_period_end, null);
+  const lifetimeRow = { status: 'active', price_id: CHECKOUT_PRICES.lifetime, stripe_subscription_id: null };
+  assert.equal(isLifetimeRow(lifetimeRow), true);
+  assert.equal(billingIsEntitled(lifetimeRow), true);
+  const wiped = applySubscriptionEvent({
+    existing: { user_id: USER, status: 'active', price_id: CHECKOUT_PRICES.lifetime, stripe_subscription_id: null, last_event_created: 20 },
+    event: { created: 30, type: 'customer.subscription.deleted', data: { object: { id: 'sub_old', customer: 'cus_life', status: 'canceled', metadata: { supabase_user_id: USER } } } },
+  });
+  assert.equal(wiped.action, 'ignore');
+  assert.equal(wiped.reason, 'lifetime');
 
   const deferred = applySubscriptionEvent({
     existing: null,
