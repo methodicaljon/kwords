@@ -459,6 +459,30 @@ table.g-table{width:100%;border-collapse:collapse;font-size:14px}
 .trial-funnel .auth-switch{color:#154A96;text-decoration:underline;text-underline-offset:3px;font-size:16px;min-height:44px;padding:10px 4px;display:inline-flex;align-items:center}
 .trial-funnel .not-now{width:100%;justify-content:center;min-height:48px;font-size:18px;margin-top:4px}
 .name-input{font-family:var(--f-display);font-weight:800;font-size:32px;text-align:center;padding:16px 18px}
+.tile.sun{background:#FFE9A3} .tile.leaf{background:#C8F3D8}
+.learn-screen{background:
+  radial-gradient(90% 42% at 0% 0%, rgba(255,196,61,.9), transparent 58%),
+  radial-gradient(70% 36% at 100% 6%, rgba(255,156,200,.8), transparent 60%),
+  radial-gradient(80% 42% at 90% 100%, rgba(76,194,122,.42), transparent 62%),
+  radial-gradient(60% 34% at 0% 100%, rgba(61,165,245,.38), transparent 60%),
+  linear-gradient(180deg, #FFF8EC 0%, #E7F5FF 52%, #F4EEFF 100%)}
+.learn-card{background:#fff;border:3px solid var(--ink);border-radius:22px;box-shadow:var(--lift);padding:16px;display:flex;flex-direction:column;gap:8px}
+.learn-card h2{margin:0;font-family:var(--f-display);font-weight:800;font-size:22px}
+.learn-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.learn-kpi{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:12px;box-shadow:var(--lift)}
+.learn-kpi b{display:block;font-family:var(--f-display);font-size:28px;line-height:1}
+.learn-kpi span{color:var(--ink-2);font-weight:700;font-size:14px}
+.letter-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.letter-pick{min-height:48px;border:3px solid var(--ink);border-radius:14px;background:#fff;font-family:var(--f-display);font-weight:800;font-size:22px;box-shadow:0 3px 0 var(--ink)}
+.letter-pick.on{background:#C8F3D8}
+.letter-pick.bad{background:#FFD2CE}
+.letter-chip{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:36px;padding:0 8px;border-radius:12px;border:2px solid var(--ink);font-family:var(--f-display);font-weight:800;background:#fff}
+.letter-chip.ok{background:#C8F3D8}
+.letter-chip.bad{background:#FFD2CE}
+.soon-list{display:flex;flex-direction:column;gap:10px}
+.soon{background:#fff;border:3px dashed var(--ink);border-radius:18px;padding:12px 14px}
+.soon b{font-family:var(--f-display);font-size:18px}
+.soon p{margin:4px 0 0;color:var(--ink-2);font-weight:700}
 .steps-list{margin:0;padding-left:20px}
 .steps-list li{margin:6px 0}
 code{background:#EEF1F5;border-radius:6px;padding:1px 6px;font-size:14px}
@@ -741,18 +765,20 @@ const LEVELS = [
     ['egg', '🥚'], ['fox', '🦊'], ['bee', '🐝'], ['cow', '🐮'], ['ant', '🐜'], ['owl', '🦉'], ['bat', '🦇'], ['box', '📦'],
     ['car', '🚗'], ['key', '🔑'], ['hen', '🐔'], ['bug', '🐛'], ['map', '🗺️'], ['pie', '🥧'], ['van', '🚐'], ['ice', '🧊'],
     ['gem', '💎'], ['ear', '👂'], ['bag', '👜'], ['web', '🕸️'], ['pen', '🖊️'], ['nut', '🥜'],
+    ['jam', '🍯'], ['jet', '🛩️'], ['jar', '🫙'], ['vet', '🩺'], ['zip', '🤐'], ['zoo', '🦒'], ['mix', '🥣'], ['toy', '🧸'], ['sky', '🌤️'], ['six', '6️⃣'],
   ] },
   { id: 2, name: 'Level 2', note: '4-letter words', words: [
     ['fish', '🐟'], ['frog', '🐸'], ['duck', '🦆'], ['bear', '🐻'], ['lion', '🦁'], ['bird', '🐦'], ['goat', '🐐'], ['crab', '🦀'],
     ['moon', '🌙'], ['star', '⭐'], ['tree', '🌳'], ['cake', '🎂'], ['ball', '⚽'], ['book', '📖'], ['boat', '⛵'], ['kite', '🪁'],
     ['milk', '🥛'], ['bell', '🔔'], ['drum', '🥁'], ['sock', '🧦'], ['shoe', '👟'], ['rain', '🌧️'], ['corn', '🌽'], ['pear', '🍐'],
-    ['leaf', '🍃'], ['ship', '🚢'], ['bike', '🚲'], ['gift', '🎁'], ['deer', '🦌'], ['hand', '✋'],
+    ['leaf', '🍃'], ['ship', '🚢'], ['bike', '🚲'], ['gift', '🎁'], ['deer', '🦌'], ['hand', '✋'], ['vase', '🏺'],
   ] },
   { id: 3, name: 'Level 3', note: '5-letter words', words: [
     ['apple', '🍎'], ['horse', '🐴'], ['zebra', '🦓'], ['tiger', '🐯'], ['whale', '🐳'], ['snake', '🐍'], ['sheep', '🐑'], ['mouse', '🐭'],
     ['panda', '🐼'], ['koala', '🐨'], ['camel', '🐫'], ['chick', '🐤'], ['house', '🏠'], ['train', '🚂'], ['plane', '✈️'], ['truck', '🚚'],
     ['bread', '🍞'], ['grape', '🍇'], ['lemon', '🍋'], ['cloud', '☁️'], ['chair', '🪑'], ['clock', '⏰'], ['crown', '👑'], ['heart', '❤️'],
     ['robot', '🤖'], ['pizza', '🍕'], ['shell', '🐚'], ['snail', '🐌'], ['shark', '🦈'], ['juice', '🧃'],
+    ['queen', '👸'], ['quilt', '🧵'], ['quack', '🐥'],
   ] },
   { id: 4, name: 'Level 4', note: '6-letter words', words: [
     ['rabbit', '🐰'], ['monkey', '🐵'], ['turtle', '🐢'], ['parrot', '🦜'], ['rocket', '🚀'], ['banana', '🍌'], ['cookie', '🍪'], ['flower', '🌸'],
@@ -952,7 +978,17 @@ const Plan = {
   today(kid) {
     const p = Store.ensureProgress(kid);
     const date = localDate();
-    if (!p.plan || p.plan.date !== date) {
+    const focus = letterFocus(kid);
+    if (focus.length && premiumOpen()) {
+      const key = focus.join('');
+      if (!p.plan || p.plan.date !== date || p.plan.focusKey !== key) {
+        const word = nextFocusWord(kid);
+        p.plan = { date, words: word ? [word.i] : [], done: [], focusKey: key };
+        Store.save();
+      }
+      return p.plan;
+    }
+    if (!p.plan || p.plan.date !== date || p.plan.focusKey) {
       const n = clamp(Store.d.settings.wordsPerDay | 0, 1, 3);
       const words = [];
       for (let i = 0; i < n; i++) words.push(this.wordAfter(kid, p.cursor + i));
@@ -974,6 +1010,14 @@ const Plan = {
   addExtra(kid) {
     const p = Store.ensureProgress(kid);
     const plan = this.today(kid);
+    if (letterFocus(kid).length && premiumOpen()) {
+      const word = nextFocusWord(kid, new Set(plan.words));
+      if (word) {
+        if (!plan.words.includes(word.i)) plan.words.push(word.i);
+        Store.save();
+        return word;
+      }
+    }
     const lastIdx = Math.max(p.cursor - 1, ...plan.words);
     const idx = this.wordAfter(kid, lastIdx + 1);
     if (!plan.words.includes(idx)) plan.words.push(idx);
@@ -998,10 +1042,10 @@ const Plan = {
     };
     p.sessions.push(session);
     let sticker = null;
-    if (isNew) {
+      if (isNew) {
       if (!plan.done.includes(word.i)) plan.done.push(word.i);
       if (this.wordAfter(kid, p.cursor) === word.i) p.cursor += 1;
-      else p.cursor = Math.max(p.cursor, word.i + 1);
+      else if (!letterFocus(kid).length) p.cursor = Math.max(p.cursor, word.i + 1);
       sticker = this.awardSticker(kid);
     }
     Store.save();
@@ -1085,7 +1129,7 @@ const Stats = {
    The ?v= on each file is there so a phone does not keep an old recording.
    A child's name is never spoken and never sent to the fallback voice. */
 const Speech = (() => {
-  const AUDIO_V = '12';
+  const AUDIO_V = '13';
   const synth = window.speechSynthesis || null;
   const audio = new Audio();
   const unlocker = new Audio();
@@ -2248,6 +2292,7 @@ const Lesson = {
           pos++;
           if (slots.children[pos]) slots.children[pos].classList.add('next');
           Sound.pop();
+          bumpLetter(s.kid, ch, 'ok');
           const last = pos === w.length;
           if (last) Sound.ding();
           await Speech.speak(letterSay(ch));
@@ -2260,6 +2305,7 @@ const Lesson = {
         } else {
           s.buildErrors++;
           missesHere++;
+          bumpLetter(s.kid, w[pos], 'miss');
           t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake');
           Sound.boing();
           if (missesHere === 2) wiggleCorrect();
@@ -4595,8 +4641,8 @@ function trialMarkSVG() {
 function trialPerkList() {
   const items = [
     ['sun', 'clock', 'Learn on demand', '5 fun minutes, any time, anywhere'],
-    ['tomato', 'cost', 'A fraction of the cost of tutoring', '$19.99/month vs $150+ for after-school programs'],
-    ['leaf', 'ages', 'Made for ages 3-4', 'Words, letters, tracing and stickers'],
+    ['tomato', 'cost', 'Choose the letters', 'Focus on c, a, t, or any letters you pick'],
+    ['leaf', 'ages', 'A progress dashboard', 'Words, letters, streak and time, for grown-ups'],
     ['grape', 'cancel', 'Cancel anytime', '30 days free, card needed, no charge until the trial ends'],
   ];
   const list = h('ul', { class: 'perk-list' });
@@ -4605,6 +4651,16 @@ function trialPerkList() {
       h('span', { class: 'perk-art', html: trialIcon(iconName), 'aria-hidden': 'true' }),
       h('div', null, h('h2', { class: 'perk-title' }, title), h('p', null, body))));
   });
+  return list;
+}
+function comingSoonList() {
+  const items = [
+    ['Math', 'Kumon-style counting and numbers. Coming soon.'],
+    ['Ages 5–6: Spell your name', 'Write the letters in your own name. Coming soon.'],
+    ['Ages 5–6: Read little books', 'Short stories made of the words you know. Coming soon.'],
+  ];
+  const list = h('div', { class: 'soon-list' });
+  items.forEach(([title, body]) => list.append(h('div', { class: 'soon' }, h('b', null, title), h('p', null, body))));
   return list;
 }
 const PLAY_MORE_SVG = `<svg viewBox="0 0 280 170" aria-hidden="true"><circle cx="34" cy="34" r="13" fill="#6EC3F4" stroke="#26315C" stroke-width="2.6"/><circle cx="52" cy="28" r="10" fill="#6EC3F4" stroke="#26315C" stroke-width="2.6"/><circle cx="20" cy="30" r="7" fill="#6EC3F4" stroke="#26315C" stroke-width="2.6"/><ellipse cx="64" cy="86" rx="26" ry="34" fill="#FF9CC8" stroke="#26315C" stroke-width="3.2"/><path d="M56 116l8 10 8-10" fill="#FF9CC8" stroke="#26315C" stroke-width="3" stroke-linejoin="round"/><path d="M72 126c8 8 4 16-2 24" fill="none" stroke="#26315C" stroke-width="3" stroke-linecap="round"/><path d="M214 40l7 14 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#4CC27A" stroke="#26315C" stroke-width="3" stroke-linejoin="round"/><circle cx="164" cy="96" r="52" fill="#FFC43D" stroke="#26315C" stroke-width="3.4"/><circle cx="146" cy="86" r="6" fill="#26315C"/><circle cx="182" cy="86" r="6" fill="#26315C"/><path d="M144 110c8 12 32 12 40 0" fill="none" stroke="#26315C" stroke-width="3.4" stroke-linecap="round"/><ellipse cx="130" cy="102" rx="8" ry="5" fill="#F37370"/><ellipse cx="198" cy="102" rx="8" ry="5" fill="#F37370"/></svg>`;
@@ -4676,6 +4732,53 @@ function tasteChild() {
 function tasteDone() {
   const kid = tasteChild();
   return !!(kid && Stats.learnedWords(kid).length);
+}
+function letterFocus(kid) {
+  const raw = (Store.ensureProgress(kid).focus) || [];
+  return raw.filter((ch) => /^[a-z]$/.test(ch));
+}
+function premiumOpen() {
+  if (typeof Billing === 'undefined' || !Billing.gatesApp()) return true;
+  const user = Auth.user();
+  const row = Billing.row || (user && Billing.readCache(user.id));
+  return billingIsEntitled(row);
+}
+function nextFocusWord(kid, skip) {
+  const focus = letterFocus(kid);
+  if (!focus.length) return null;
+  const set = new Set(focus);
+  const learned = Stats.learnedSet(kid);
+  const pool = WORDS.filter((w) => [...w.w].some((ch) => set.has(ch)));
+  const score = (w) => (set.has(w.w[0]) ? 20 : 0) + [...w.w].filter((ch) => set.has(ch)).length;
+  const fresh = pool.filter((w) => !learned.has(w.w) && !(skip && skip.has(w.i)));
+  fresh.sort((a, b) => score(b) - score(a) || a.i - b.i);
+  if (fresh.length) return fresh[0];
+  const review = pool.filter((w) => !(skip && skip.has(w.i)));
+  review.sort((a, b) => score(b) - score(a) || a.i - b.i);
+  return review[0] || null;
+}
+function bumpLetter(kid, ch, field) {
+  if (!/^[a-z]$/.test(ch)) return;
+  const p = Store.ensureProgress(kid);
+  if (!p.letters || typeof p.letters !== 'object') p.letters = {};
+  const row = p.letters[ch] || { ok: 0, miss: 0 };
+  row[field] = (row[field] || 0) + 1;
+  p.letters[ch] = row;
+  Store.save();
+}
+function letterReport(kid) {
+  const letters = (Store.ensureProgress(kid).letters) || {};
+  const mastered = [];
+  const practice = [];
+  for (const ch of 'abcdefghijklmnopqrstuvwxyz') {
+    const row = letters[ch];
+    if (!row) continue;
+    const ok = row.ok || 0;
+    const miss = row.miss || 0;
+    if (ok >= 3 && miss < 2) mastered.push(ch);
+    else if (miss >= 1) practice.push(ch);
+  }
+  return { mastered, practice };
 }
 function tasteLocked() {
   if (!Billing.gatesApp()) return false;
@@ -4848,6 +4951,8 @@ const Screens = {
     }
     card.append(actions);
     const tiles = h('div', { class: 'tiles' },
+      h('button', { class: 'tile sun', type: 'button', onclick: () => go('#/letters') }, h('span', { class: 'emoji', 'aria-hidden': 'true' }, '🔤'), 'Letters'),
+      h('button', { class: 'tile leaf', type: 'button', onclick: () => go('#/learn') }, h('span', { class: 'emoji', 'aria-hidden': 'true' }, '📊'), 'My learning'),
       h('a', { class: 'tile grape', href: '#/colour' }, h('span', { class: 'emoji', 'aria-hidden': 'true' }, '🖍️'), 'Colouring'),
       h('a', { class: 'tile bubble', href: '#/stickers' }, h('span', { class: 'emoji', 'aria-hidden': 'true' }, '🌟'), 'My stickers'));
     const week = h('div', { class: 'week', 'aria-label': 'This week' });
@@ -4888,6 +4993,102 @@ const Screens = {
       h('h1', { class: 'kid-title' }, 'Ask a grown-up'),
       h('p', { class: 'center', style: { color: 'var(--ink-2)', fontWeight: '700' } }, 'A grown-up signs in before lessons can start.'),
       h('button', { class: 'btn sun big', type: 'button', onclick: () => render() }, 'I’m a grown-up')));
+    root.append(scr);
+  },
+  letters(root) {
+    const kid = Kids.active() || Kids.all()[0];
+    if (!kid) { go('#/', true); return; }
+    const scr = h('div', { class: 'screen kid learn-screen' });
+    const chosen = new Set(letterFocus(kid));
+    const grid = h('div', { class: 'letter-grid', role: 'group', 'aria-label': 'Letters to practise' });
+    const paint = () => {
+      grid.textContent = '';
+      for (const ch of 'abcdefghijklmnopqrstuvwxyz') {
+        grid.append(h('button', {
+          class: 'letter-pick' + (chosen.has(ch) ? ' on' : ''),
+          type: 'button',
+          'aria-pressed': String(chosen.has(ch)),
+          onclick: () => { if (chosen.has(ch)) chosen.delete(ch); else chosen.add(ch); paint(); },
+        }, ch));
+      }
+    };
+    paint();
+    const groups = h('div', { class: 'row', style: { flexWrap: 'wrap', justifyContent: 'center' } });
+    [['c a t', 'cat'], ['s a t', 'sat'], ['All letters', '']].forEach(([label, key]) => {
+      groups.append(h('button', { class: 'btn small', type: 'button', onclick: () => {
+        chosen.clear();
+        if (key) [...key].forEach((ch) => chosen.add(ch));
+        paint();
+      } }, label));
+    });
+    const save = h('button', { class: 'btn sun big', type: 'button' }, 'Use these letters');
+    save.onclick = () => {
+      const p = Store.ensureProgress(kid);
+      p.focus = [...chosen].sort();
+      p.plan = null;
+      Store.save();
+      go('#/kid');
+    };
+    scr.append(h('div', { class: 'kid-top' },
+      h('button', { class: 'icon-btn sm', 'aria-label': 'Back', html: icon('back', 26), onclick: () => go('#/kid') }),
+      h('h1', { class: 'kid-title', style: { flex: 1, margin: 0, fontSize: '26px' } }, 'Pick letters')),
+    h('div', { class: 'col' },
+      h('p', { class: 'center', style: { fontWeight: '700', margin: '8px 0' } }, 'Lessons will use words with the letters you tap.'),
+      groups, grid, save));
+    root.append(scr);
+  },
+  learn(root) {
+    const kid = Kids.active() || Kids.all()[0];
+    if (!kid) { go('#/', true); return; }
+    const st = Stats.forKid(kid);
+    const report = letterReport(kid);
+    const recent = [];
+    const seen = new Set();
+    for (const s of [...Stats.sessions(kid)].reverse()) {
+      if (seen.has(s.word)) continue;
+      seen.add(s.word);
+      recent.push(s.word);
+      if (recent.length === 6) break;
+    }
+    const chips = (list, cls) => list.length
+      ? h('div', { class: 'row', style: { flexWrap: 'wrap' } }, list.map((ch) => h('span', { class: 'letter-chip ' + cls }, ch)))
+      : h('p', { style: { margin: 0, fontWeight: '700', color: 'var(--ink-2)' } }, 'None yet');
+    const scr = h('div', { class: 'screen kid learn-screen' });
+    scr.append(
+      h('div', { class: 'kid-top' },
+        h('button', { class: 'icon-btn sm', 'aria-label': 'Back', html: icon('back', 26), onclick: () => go('#/kid') }),
+        h('h1', { class: 'kid-title', style: { flex: 1, margin: 0, fontSize: '26px' } }, `${kid.name}’s learning`)),
+      h('div', { class: 'col' },
+        h('div', { class: 'learn-kpis' },
+          h('div', { class: 'learn-kpi' }, h('b', null, String(st.words)), h('span', null, 'Words learned')),
+          h('div', { class: 'learn-kpi' }, h('b', null, String(st.streak)), h('span', null, 'Day streak')),
+          h('div', { class: 'learn-kpi' }, h('b', null, String(st.days)), h('span', null, 'Days played')),
+          h('div', { class: 'learn-kpi' }, h('b', null, String(Stats.sessions(kid).length)), h('span', null, 'Sessions')),
+          h('div', { class: 'learn-kpi', style: { gridColumn: '1 / -1' } }, h('b', null, fmtMinutes(st.minutes)), h('span', null, 'Time practised'))),
+        h('section', { class: 'learn-card' }, h('h2', null, 'Letters that need practice'), chips(report.practice, 'bad')),
+        h('section', { class: 'learn-card' }, h('h2', null, 'Letters mastered'), chips(report.mastered, 'ok')),
+        h('section', { class: 'learn-card' }, h('h2', null, 'Recent words'),
+          recent.length ? h('div', { class: 'row', style: { flexWrap: 'wrap', gap: '8px' } }, recent.map((w) => {
+            const word = WORD_INDEX[w];
+            return h('span', { class: 'letter-chip', style: { minWidth: 'auto', padding: '0 10px', gap: '6px' } }, (word ? word.e + ' ' : '') + w);
+          })) : h('p', { style: { margin: 0, fontWeight: '700', color: 'var(--ink-2)' } }, 'Finish a word to see it here.')),
+        h('h2', { class: 'kid-title', style: { fontSize: '26px', margin: '8px 0 0' } }, 'Coming soon'),
+        comingSoonList()));
+    root.append(scr);
+  },
+  premiumTeaser(root, which) {
+    const learn = which === 'learn';
+    const scr = h('div', { class: 'screen kid learn-screen' });
+    scr.append(h('div', { class: 'col', style: { alignItems: 'center', textAlign: 'center' } },
+      h('div', { html: logoSVG(58), style: { marginTop: '12px' } }),
+      h('h1', { class: 'kid-title' }, learn ? 'Learning dashboard' : 'Letter choice'),
+      h('p', { class: 'center', style: { fontWeight: '700', maxWidth: '360px' } }, learn
+        ? 'See words learned, letters to practise, streak and time. Part of the free trial.'
+        : 'Pick letters such as c, a, t and s. Lessons use words with those letters. Part of the free trial.'),
+      h('button', { class: 'btn sun big', type: 'button', onclick: () => { View.showAccount = true; go('#/'); } }, 'Start free trial'),
+      h('button', { class: 'btn', type: 'button', onclick: () => go(Kids.active() ? '#/kid' : '#/') }, 'Not now'),
+      h('h2', { class: 'kid-title', style: { fontSize: '26px' } }, 'Coming soon'),
+      comingSoonList()));
     root.append(scr);
   },
   account(root, gate) {
@@ -4971,7 +5172,7 @@ const Screens = {
           h('h1', { class: 'trial-hero' }, FreePlay.done() >= 10 ? `${finishedKid.name} finished 10 words!` : `${finishedKid.name} finished Level 1!`),
           h('p', { class: 'trial-lead' }, 'Create a free 30-day trial to keep going.'));
       }
-      if (withPerks) pitch.append(trialPerkList());
+      if (withPerks) pitch.append(trialPerkList(), h('h2', { class: 'trial-hero', style: { fontSize: '26px' } }, 'Coming soon'), comingSoonList());
     };
     const draw = () => {
       card.textContent = '';
@@ -5203,6 +5404,9 @@ async function render() {
       } else if (View.plea && FreePlay.blocked()) {
         Screens.plea(app);
         return;
+      } else if (route === 'letters' || route === 'learn') {
+        Screens.premiumTeaser(app, route);
+        return;
       } else if (route === 'lesson' && !FreePlay.blocked()) {
         // Free words use the real listen, trace, find and build steps.
         // No saved child: stay on the name screen. Don't fall through to the
@@ -5238,6 +5442,20 @@ async function render() {
     case 'colour': parts[1] ? Colouring.renderBook(app, parts[1]) : Colouring.renderShelf(app); break;
     case 'paint': Colouring.renderPaint(app, parts[1]); break;
     case 'stickers': Screens.stickers(app); break;
+    case 'letters':
+      if (!premiumOpen()) Screens.premiumTeaser(app, 'letters');
+      else Screens.letters(app);
+      break;
+    case 'learn':
+      if (!premiumOpen()) { Screens.premiumTeaser(app, 'learn'); break; }
+      if (Date.now() >= (View.gateUntil || 0)) {
+        const ok = await parentGate();
+        if (gen !== renderGen) return;
+        if (!ok) { go(Kids.active() ? '#/kid' : '#/', true); break; }
+        app.textContent = '';
+      }
+      Screens.learn(app);
+      break;
     case 'welcome': Screens.welcome(app); break;
     default: go('#/kid', true);
   }
