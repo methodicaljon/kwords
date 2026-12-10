@@ -1188,14 +1188,16 @@ const Speech = (() => {
       if (started && started.then) started.then(() => { unlocker.pause(); unlocker.currentTime = 0; }).catch(() => {});
     });
   }
+  /* Letter names, then the word, the way a teacher spells: S, U, N, sun.
+     About 250ms between clips. The clips themselves are trimmed, so this is the gap. */
   async function spell(word, { onLetter } = {}) {
     for (let i = 0; i < word.length; i++) {
       if (onLetter) onLetter(i);
-      await speak(letterSay(word[i]), { rate: 0.9, interrupt: false });
-      await sleep(90);
+      await speak(letterSay(word[i]), { interrupt: false });
+      await sleep(250);
     }
     if (onLetter) onLetter(-1);
-    await speak(word, { rate: 0.85, interrupt: false });
+    await speak(word, { interrupt: false });
   }
   return { speak, spell, cancel, unlock, misses: () => misses.slice() };
 })();
@@ -1952,11 +1954,6 @@ const Lesson = {
     spellBtn.onclick = () => spell();
     const intro = async () => {
       pic.classList.add('bounce');
-      await Speech.speak('Our word today is', { rate: 1 });
-      if (!alive) return;
-      await Speech.speak(w.w, { rate: 0.8 });
-      await sleep(250);
-      if (!alive) return;
       await spell();
       if (alive) this.enableNext();
     };

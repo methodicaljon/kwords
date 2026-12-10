@@ -17,6 +17,7 @@ import asyncio
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -189,6 +190,39 @@ def filenames(texts):
     return mapping
 
 
+def trim(path):
+    """Drop the long quiet head and tail. Pauses inside a phonics hint stay."""
+    dur = float(subprocess.check_output([
+        'ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', str(path),
+    ], text=True))
+    log = subprocess.run([
+        'ffmpeg', '-i', str(path), '-af', 'silencedetect=noise=-40dB:d=0.05', '-f', 'null', '-',
+    ], capture_output=True, text=True).stderr
+    starts = [float(x) for x in re.findall(r'silence_start: ([0-9.]+)', log)]
+    ends = [float(x) for x in re.findall(r'silence_end: ([0-9.]+)', log)]
+    lead = ends[0] if starts and starts[0] < 0.02 and ends else 0.0
+    tail = None
+    for s in starts:
+        closed = any(e > s + 0.01 and e < dur - 0.03 for e in ends)
+        if not closed and dur - s > 0.35:
+            tail = s
+            break
+    start = max(0.0, lead - 0.04)
+    end = dur if tail is None else min(dur, tail + 0.06)
+    if end - start < 0.12 or (start < 0.01 and abs(end - dur) < 0.05):
+        return
+    tmp = path.with_suffix('.trim.mp3')
+    subprocess.check_call([
+        'ffmpeg', '-y', '-loglevel', 'error', '-i', str(path),
+        '-af', f'atrim=start={start:.4f}:end={end:.4f},asetpts=PTS-STARTPTS',
+        '-ar', '24000', '-ac', '1', '-b:a', '64k', str(tmp),
+    ])
+    if tmp.stat().st_size < 200:
+        tmp.unlink()
+        raise RuntimeError(f'trim emptied {path.name}')
+    tmp.replace(path)
+
+
 async def save(text, path, voice, rate, sem):
     if path.exists() and path.stat().st_size > 400:
         return False
@@ -200,6 +234,7 @@ async def save(text, path, voice, rate, sem):
                 await comm.save(str(path))
             if path.stat().st_size < 400:
                 raise RuntimeError('clip too small')
+            trim(path)
             return True
         except Exception as exc:  # network blips from the voice service
             last = exc
