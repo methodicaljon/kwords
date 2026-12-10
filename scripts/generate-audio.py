@@ -74,8 +74,8 @@ def slug(text):
 def words():
     section = HTML.split('const LEVELS', 1)[1].split('const WORDS', 1)[0]
     found = re.findall(r"\['([a-z]+)',", section)
-    if len(found) != 106:
-        sys.exit(f'expected 106 words, found {len(found)}')
+    if len(found) != 120:
+        sys.exit(f'expected 120 words, found {len(found)}')
     return found
 
 
@@ -271,11 +271,6 @@ async def main():
     for w in ws:
         mapping['spell:' + w] = f'spell/{w}.mp3'
     OUT.mkdir(exist_ok=True)
-    # Letter names and phonics changed voice. Drop the old files.
-    for key in set(letters()) | set(PHONICS.values()):
-        old = OUT / mapping[key]
-        if old.exists():
-            old.unlink()
     print(f'{len(mapping)} clips', flush=True)
     sem = asyncio.Semaphore(6)
     await asyncio.gather(*(
