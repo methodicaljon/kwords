@@ -710,6 +710,29 @@ const CONFIG = Object.assign({ appName: 'Kwords', supabaseUrl: '', supabaseKey: 
 CONFIG.supabaseUrl = String(CONFIG.supabaseUrl || '').trim().replace(/\/+$/, '');
 CONFIG.supabaseKey = String(CONFIG.supabaseKey || '').trim();
 
+/* Anonymous funnel counts. The body is only the event name. */
+function track(event) {
+  try {
+    if (event !== 'visit' && event !== 'name_entered' && event !== 'level1_start' && event !== 'level1_finish' && event !== 'play_more' && event !== 'gate_pass' && event !== 'signup_view' && event !== 'signup_submit' && event !== 'checkout_start') return;
+    if (!CONFIG.supabaseUrl || !CONFIG.supabaseKey) return;
+    const host = location.hostname;
+    if (location.protocol === 'file:' || host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]') return;
+    if ((location.hash || '').replace(/^#\/?/, '').split('/')[0] === 'internal') return;
+    if (event === 'visit') {
+      try {
+        if (sessionStorage.getItem('kwords.track.visit')) return;
+        sessionStorage.setItem('kwords.track.visit', '1');
+      } catch (err) { /* private mode: count this load */ }
+    }
+    fetch(CONFIG.supabaseUrl + '/rest/v1/kw_events', {
+      method: 'POST',
+      keepalive: true,
+      headers: { apikey: CONFIG.supabaseKey, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ event: event }),
+    }).catch(function () {});
+  } catch (err) { /* never block the lesson */ }
+}
+
 /* ---------- curriculum ----------
    One sequence, worked through in order like a stack of worksheets.
    A child only moves on after finishing the word in front of them. */
@@ -2199,6 +2222,7 @@ const Lesson = {
     ov.append(...parts);
     $('#overlay-root').append(ov);
     this.root && (this.root.style.visibility = 'hidden');
+    if (freeDone) track('level1_finish');
     confetti(canvas);
     Sound.cheer();
     setTimeout(() => Speech.speak('Great job, superstar!', { rate: 1.05 }), 380);
@@ -3393,7 +3417,7 @@ async function parentGate() {
   while (opts.size < 3) opts.add(ans + pickOne([-a, a, -b, b, 2, -2, 10]));
   const choice = await modal({ title: 'Grown-ups only', text: 'Tap the answer to continue.', big: `${a} × ${b} = ?`,
     buttons: [...shuffle([...opts]).map((v) => ({ label: String(v), cls: 'sea', value: v })), { label: 'Cancel', cls: '', value: null }] });
-  if (choice === ans) { View.gateUntil = Date.now() + 10 * 60 * 1000; return true; }
+  if (choice === ans) { View.gateUntil = Date.now() + 10 * 60 * 1000; track('gate_pass'); return true; }
   if (choice != null) toast('Not quite. Ask a grown-up to help.');
   return false;
 }
@@ -4407,6 +4431,7 @@ const Billing = {
     const currency = billingNormalizeCurrency(billingCountry() === 'CA' ? 'cad' : 'usd');
     const data = await this.postFunction('create-checkout', { currency, country: billingCountry(), returnUrl: Auth.pageUrl() });
     if (!data.url || !/^https:\/\//.test(data.url)) throw new Error('Checkout did not return a link.');
+    track('checkout_start');
     location.assign(data.url);
   },
   async openPortal() {
@@ -4484,6 +4509,7 @@ function tasteLocked() {
   return !billingIsEntitled(row);
 }
 function startFreeLesson(kid) {
+  track('level1_start');
   Kids.setActive(kid.id);
   const word = WORDS[levelStart(kid.level || 1)] || WORDS[0];
   Lesson.begin(kid, word);
@@ -4511,6 +4537,7 @@ const Screens = {
     play.onclick = () => {
       const n = name.value.trim();
       if (!n) { err.textContent = 'Type a first name to start.'; name.focus(); return; }
+      track('name_entered');
       const kid = Kids.add({ name: n, age: 4, avatar: AVATARS[0][0], level: 1 });
       startFreeLesson(kid);
     };
@@ -4555,6 +4582,7 @@ const Screens = {
     const scr = h('div', { class: 'screen kid play-more' });
     const more = h('button', { class: 'btn leaf big block pulse', type: 'button' }, 'Yes! More!');
     more.onclick = async () => {
+      track('play_more');
       if (await parentGate()) View.showAccount = true;
       go('#/');
     };
@@ -4805,6 +4833,7 @@ const Screens = {
 
       const title = mode === 'magic' ? 'Email a sign-in link' : (mode === 'signin' ? 'Sign in' : 'Create an account');
       paintPitch(mode === 'signup');
+      if (mode === 'signup') track('signup_view');
       const email = h('input', { class: 'g-input', type: 'email', autocomplete: 'email', required: true, maxlength: 200, placeholder: 'you@example.com', 'aria-label': 'Email' });
       const password = mode === 'magic' ? null : h('input', {
         class: 'g-input', type: 'password', autocomplete: mode === 'signin' ? 'current-password' : 'new-password',
@@ -4839,6 +4868,7 @@ const Screens = {
           }
           if (mode === 'signin') await Auth.signIn(addr, password.value);
           else {
+            track('signup_submit');
             const session = await Auth.signUp(addr, password.value);
             if (!session) {
               err.hidden = false;
@@ -4968,6 +4998,7 @@ async function render() {
 
 function boot() {
   Store.load();
+  track('visit');
   Auth.captureUrl();
   document.title = CONFIG.appName;
   const unlock = () => { Sound.unlock(); Speech.unlock(); };
