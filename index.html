@@ -788,7 +788,43 @@ function letterSay(l) {
 /* ---- 03-store.js ---- */
 /* ---------- local storage ----------
    Everything a family creates lives on this device. Children's names never leave it;
-   the optional database only receives an anonymous id, the age group and lesson numbers. */
+   the optional database only receives an anonymous id, the age group and lesson numbers.
+   Private mode and Firefox iOS strict tracking throw on localStorage. The in-memory
+   copy still finishes the free lesson in this tab. */
+const Persist = {
+  mem: new Map(),
+  off: false,
+  disk() {
+    if (this.off) return null;
+    try { return window.localStorage; }
+    catch (e) { this.off = true; return null; }
+  },
+  get(key) {
+    if (this.mem.has(key)) return this.mem.get(key);
+    const d = this.disk();
+    if (!d) return null;
+    try {
+      const v = d.getItem(key);
+      if (v != null) this.mem.set(key, v);
+      return v;
+    } catch (e) { this.off = true; return null; }
+  },
+  set(key, value) {
+    const s = String(value);
+    this.mem.set(key, s);
+    const d = this.disk();
+    if (!d) return false;
+    try { d.setItem(key, s); return true; }
+    catch (e) { this.off = true; return false; }
+  },
+  remove(key) {
+    this.mem.delete(key);
+    const d = this.disk();
+    if (!d) return;
+    try { d.removeItem(key); }
+    catch (e) { this.off = true; }
+  },
+};
 const Store = {
   KEY: 'kwords.v1',
   d: null,
@@ -812,16 +848,19 @@ const Store = {
   },
   load() {
     let parsed = null;
-    try { parsed = JSON.parse(localStorage.getItem(this.KEY) || 'null'); } catch (e) { parsed = null; }
+    try { parsed = JSON.parse(Persist.get(this.KEY) || 'null'); } catch (e) { parsed = null; }
     const base = this.defaults();
     this.d = parsed ? Object.assign(base, parsed) : base;
+    if (!Array.isArray(this.d.kids)) this.d.kids = [];
     this.d.settings = Object.assign(this.defaults().settings, (parsed && parsed.settings) || {});
     for (const k of this.d.kids) this.ensureProgress(k);
     this.save();
   },
   save() {
-    try { localStorage.setItem(this.KEY, JSON.stringify(this.d)); }
-    catch (e) { console.warn('[kwords] could not save', e); }
+    let raw = '';
+    try { raw = JSON.stringify(this.d); }
+    catch (e) { console.warn('[kwords] could not save', e); return; }
+    if (!Persist.set(this.KEY, raw)) console.warn('[kwords] could not save', new Error('storage unavailable'));
   },
   ensureProgress(kid) {
     if (!this.d.progress[kid.id]) {
@@ -1852,16 +1891,25 @@ const PHONICS = {
 
 const Lesson = {
   s: null,
-  begin(kid, word, { practice = false } = {}) {
+  prepare(kid, word, { practice = false } = {}) {
     const steps = ['listen', 'warmup', 'trace', 'find'];
     if (kid.age >= 4) steps.push('build');
     this.s = { kid, word, practice, steps, i: 0, t0: performance.now(), traceScores: [], firstTry: null, buildErrors: null, reviewed: [] };
+  },
+  begin(kid, word, opts) {
+    this.prepare(kid, word, opts);
     go('#/lesson');
   },
   quit() { this.cleanupStep(); Speech.cancel(); this.s = null; go('#/kid'); },
   render(root) {
+    if (!this.s || this.s.finished) {
+      // A reloaded #/lesson has no in-memory step, but the saved child can still start Level 1.
+      // Sending them to #/kid shows "Let's play" again and, if each hash change reloads, loops.
+      const kid = tasteLocked() && !tasteDone() ? Kids.active() : null;
+      if (kid) this.prepare(kid, WORDS[levelStart(kid.level || 1)] || WORDS[0]);
+      else { this.s = null; go('#/kid', true); return; }
+    }
     const s = this.s;
-    if (!s || s.finished) { this.s = null; go('#/kid', true); return; }
     this.root = h('div', { class: 'lesson' });
     const closeBtn = h('button', { class: 'icon-btn sm', 'aria-label': 'Stop lesson', html: icon('close', 24), onclick: () => this.confirmQuit() });
     this.dots = h('div', { class: 'steps', 'aria-hidden': 'true' }, s.steps.map(() => h('i')));
@@ -3720,7 +3768,8 @@ const Grown = {
         if (!data || !Array.isArray(data.kids) || !data.progress) throw new Error('not a Kwords backup');
         const ok = await modal({ title: 'Replace data on this device?', text: `This backup has ${data.kids.length} ${data.kids.length === 1 ? 'child' : 'children'}.`, buttons: [{ label: 'Cancel', cls: '', value: false }, { label: 'Replace', cls: 'tomato', value: true }] });
         if (!ok) return;
-        localStorage.setItem(Store.KEY, JSON.stringify(data)); Store.load();
+        Persist.set(Store.KEY, JSON.stringify(data));
+        Store.load();
         if (Cloud.enabled()) { // re-send everything; the database ignores lessons it already has
           for (const k of Kids.all()) { Cloud.queueKid(k); for (const s of Stats.sessions(k)) Store.d.outbox.push({ t: 'session', kid: k.id, age: k.age, s }); }
           Store.save(); Cloud.flush();
@@ -3741,7 +3790,7 @@ const Grown = {
           if (!ok) return;
           Kids.all().slice().forEach((k) => Kids.remove(k.id));
           await Cloud.flush();
-          localStorage.removeItem(Store.KEY); Store.load(); go('#/', true);
+          Persist.remove(Store.KEY); Store.load(); go('#/', true);
         } }, 'Delete all data')));
 
     const ownerCard = h('section', { class: 'g-card' }, h('h2', null, 'For the site owner'),
@@ -4874,13 +4923,44 @@ const Screens = {
 /* ---------- routing & start-up ---------- */
 const View = { cleanup: null, gateUntil: 0, showAccount: false, accountMode: null };
 let renderGen = 0;
+let renderNest = 0;
+let redirectCount = 0;
+let applyingHistory = false;
 
+function canonicalHash(hash) {
+  const h = hash || '#/';
+  if (h === '#' || h === '#/') return '#/';
+  return h.charAt(0) === '#' ? h : '#' + h;
+}
+
+/* Assigning location.hash reloads the page on Firefox iOS, which drops the child
+   held only in memory and bounces back to the name screen. pushState/replaceState stay
+   on this document. Redirects made while a render is already running are capped. */
 function go(hash, replace) {
-  if (replace) { history.replaceState(null, '', hash); render(); return; }
-  if (location.hash === hash) render(); else location.hash = hash;
+  if (renderNest > 0) {
+    if (++redirectCount > 4) return;
+  } else redirectCount = 0;
+  if (renderNest > 6) return;
+  const next = canonicalHash(hash);
+  const cur = canonicalHash(location.hash);
+  if (next !== cur) {
+    const url = location.pathname + location.search + next;
+    const useReplace = !!replace || location.hash === '' || location.hash === '#';
+    applyingHistory = true;
+    try {
+      history[useReplace ? 'replaceState' : 'pushState'](null, '', url);
+    } catch (e) {
+      try { if (canonicalHash(location.hash) !== next) location.hash = next; } catch (e2) { /* stay here */ }
+    }
+    applyingHistory = false;
+  }
+  render();
 }
 
 async function render() {
+  if (renderNest > 6) return;
+  renderNest++;
+  try {
   const gen = ++renderGen;
   if (View.cleanup) { try { View.cleanup(); } catch (e) { /* ignore */ } View.cleanup = null; }
   Lesson.cleanupStep();
@@ -4930,7 +5010,9 @@ async function render() {
         await openGate(gate);
         return;
       } else if (route === 'lesson' && !tasteDone()) {
-        // The free lesson uses the real listen, trace, find and build steps.
+        // No saved child: stay on the name screen. Don't fall through to the
+        // grown-up setup form, and don't redirect, or a reload loops.
+        if (!Kids.all().length) { Screens.tasteStart(app); return; }
       } else if (!Kids.all().length) {
         Screens.tasteStart(app);
         return;
@@ -4964,6 +5046,9 @@ async function render() {
     case 'welcome': Screens.welcome(app); break;
     default: go('#/kid', true);
   }
+  } finally {
+    renderNest--;
+  }
 }
 
 function boot() {
@@ -4973,7 +5058,9 @@ function boot() {
   const unlock = () => { Sound.unlock(); Speech.unlock(); };
   window.addEventListener('pointerdown', unlock, { once: true, capture: true });
   window.addEventListener('keydown', unlock, { once: true, capture: true });
-  window.addEventListener('hashchange', render);
+  const onNav = () => { if (!applyingHistory) render(); };
+  window.addEventListener('hashchange', onNav);
+  window.addEventListener('popstate', onNav);
   document.addEventListener('visibilitychange', () => { if (document.hidden) Speech.cancel(); });
   render();
   if (Cloud.enabled()) { // ideas saved before feedback was switched on
