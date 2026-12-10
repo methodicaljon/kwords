@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
-"""Record Kwords lines.
+"""Record Kwords lines with one voice, Microsoft en-US-AnaNeural.
 
-Words, praise and sentences: Microsoft en-US-AnaNeural.
-The 106 vocabulary words are at natural rate. Isolated words such as "cat"
-were heard as a different word when Ana was slowed ("cut", "pah").
-Sentences and praise stay at -12%.
+Vocabulary words, letter names and phonics hints are at a natural rate.
+Sentences and praise stay at -12%. Page 1 is one clip per word,
+"C, A, T, cat!", saved under audio/spell/.
 
-Letter names and phonics hints: en-US-JennyNeural at -15%.
-A few letters are spoken from a tuned spelling so speech-to-text hears the
-letter, not a different one. The manifest key stays what the app asks for.
+The service reads SSML aloud instead of honouring break tags, so the pauses
+are commas in a single sentence.
 
-Writes audio/<slug>.mp3 and audio/manifest.json (exact spoken text -> file).
-Re-running skips clips that are already on disk.
+Writes audio/<slug>.mp3, audio/spell/<word>.mp3, audio/spell/times.json
+and audio/manifest.json. Re-running skips clips that are already on disk.
 """
 import asyncio
 import hashlib
@@ -27,23 +25,13 @@ ROOT = Path(__file__).resolve().parents[1]
 HTML = (ROOT / 'index.html').read_text(encoding='utf-8')
 OUT = ROOT / 'audio'
 ANA = 'en-US-AnaNeural'
-JENNY = 'en-US-JennyNeural'
 ANA_RATE = '-12%'
 WORD_RATE = '+0%'
-JENNY_RATE = '-15%'
 PITCH = '+0Hz'
 
-# Manifest key -> text Jenny actually speaks. "G." was heard as T, "N." as
-# "and", "Z." as C, and "zed" as "said".
+# Manifest key -> text Ana speaks. The key stays what the app asks for.
 LETTER_TTS = {f'{c}.': f'{c}.' for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'}
-LETTER_TTS.update({
-    'G.': 'G,',
-    'H.': 'H,',
-    'L.': 'L,',
-    'N.': 'enn.',
-    'Z.': 'Zee!',
-    'zed': 'z-ed',
-})
+LETTER_TTS['zed'] = 'Zed.'
 
 # Same strings as PHONICS in index.html. Checked with faster-whisper base.en.
 PHONICS = {
@@ -168,13 +156,45 @@ def specs():
         add(f'Trace the word {w}')
         add(f'Build the word {w}. Tap the letters in order.')
     for name in letters():
-        add(name, text=LETTER_TTS[name], voice=JENNY, rate=JENNY_RATE)
+        add(name, text=LETTER_TTS[name], rate=WORD_RATE)
         add(f'Trace the letter {name}')
         add(f'Not {name}')
         add(f'Find {name}')
     for line in PHONICS.values():
-        add(line, voice=JENNY, rate=JENNY_RATE)
+        add(line, rate=WORD_RATE)
     return items
+
+
+def spell_phrase(word):
+    return ', '.join(ch.upper() for ch in word) + ', ' + word + '!'
+
+
+def speech_starts(path):
+    dur = float(subprocess.check_output([
+        'ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', str(path),
+    ], text=True))
+    log = subprocess.run([
+        'ffmpeg', '-i', str(path), '-af', 'silencedetect=noise=-35dB:d=0.08', '-f', 'null', '-',
+    ], capture_output=True, text=True).stderr
+    silences = []
+    pending = None
+    for kind, val in re.findall(r'silence_(start|end): ([0-9.]+)', log):
+        if kind == 'start':
+            pending = float(val)
+        elif pending is not None:
+            silences.append((pending, float(val)))
+            pending = None
+    if pending is not None:
+        silences.append((pending, dur))
+    starts = []
+    cursor = 0.0
+    for begin, end in silences:
+        if begin - cursor > 0.08:
+            starts.append(round(cursor, 3))
+        cursor = end
+    if dur - cursor > 0.08:
+        starts.append(round(cursor, 3))
+    return dur, starts
 
 
 def filenames(texts):
@@ -245,20 +265,51 @@ async def save(text, path, voice, rate, sem):
 async def main():
     chosen = specs()
     mapping = filenames(chosen)
+    ws = words()
+    spell_dir = OUT / 'spell'
+    spell_dir.mkdir(parents=True, exist_ok=True)
+    for w in ws:
+        mapping['spell:' + w] = f'spell/{w}.mp3'
     OUT.mkdir(exist_ok=True)
+    # Letter names and phonics changed voice. Drop the old files.
+    for key in set(letters()) | set(PHONICS.values()):
+        old = OUT / mapping[key]
+        if old.exists():
+            old.unlink()
     print(f'{len(mapping)} clips', flush=True)
     sem = asyncio.Semaphore(6)
     await asyncio.gather(*(
         save(text, OUT / mapping[key], voice, rate, sem)
         for key, (text, voice, rate) in chosen.items()
     ))
+    await asyncio.gather(*(
+        save(spell_phrase(w), spell_dir / f'{w}.mp3', ANA, WORD_RATE, sem)
+        for w in ws
+    ))
+    times = {}
+    matched = 0
+    for w in ws:
+        path = spell_dir / f'{w}.mp3'
+        dur, starts = speech_starts(path)
+        n = len(w)
+        if len(starts) >= n + 1:
+            letters_at = starts[:n]
+            word_at = starts[n]
+            matched += 1
+        else:
+            letters_at = [round(i * dur / (n + 1), 3) for i in range(n)]
+            word_at = round(n * dur / (n + 1), 3)
+        times[w] = {'letters': letters_at, 'word': word_at}
+    (spell_dir / 'times.json').write_text(json.dumps(times, indent=2) + '\n', encoding='utf-8')
+    print(f'spell timings matched silence for {matched} of {len(ws)} words', flush=True)
     keep = set(mapping.values())
     for path in OUT.glob('*.mp3'):
         if path.name not in keep:
             path.unlink()
     manifest = OUT / 'manifest.json'
     manifest.write_text(json.dumps(mapping, ensure_ascii=False, indent=2, sort_keys=True) + '\n', encoding='utf-8')
-    total = sum((OUT / fn).stat().st_size for fn in mapping.values())
+    files = [OUT / fn for fn in mapping.values()]
+    total = sum(p.stat().st_size for p in files)
     print(f'wrote {len(mapping)} files, {total} bytes', flush=True)
 
 

@@ -1079,23 +1079,30 @@ const Stats = {
 
 /* ---- 04-speech.js ---- */
 /* ---------- recorded voice ----------
-   Words, praise and sentences are en-US-AnaNeural. Letter names and the phonics
-   hints are en-US-JennyNeural, so the consonants stay clear. Both are listed in
-   audio/manifest.json. Clips play in order on a single audio element. A child's
-   name is never spoken and never sent to the fallback voice. If a clip is
-   missing, the device voice says that line and it is logged. */
+   One voice, en-US-AnaNeural. Page 1 plays one recording of the whole spelling
+   ("C, A, T, cat"). A tapped letter plays only that letter. A wrong letter in
+   Build the word plays the phonics hint. Clips are listed in audio/manifest.json.
+   The ?v= on each file is there so a phone does not keep an old recording.
+   A child's name is never spoken and never sent to the fallback voice. */
 const Speech = (() => {
+  const AUDIO_V = '12';
   const synth = window.speechSynthesis || null;
   const audio = new Audio();
   const unlocker = new Audio();
   audio.preload = 'auto';
   unlocker.preload = 'auto';
   let map = null;
+  let spellTimes = {};
   let queue = [];
   let draining = false;
   let gen = 0;
+  let clipToken = 0;
   const misses = [];
-  const ready = fetch('audio/manifest.json').then((r) => r.json()).then((m) => { map = m || {}; }).catch(() => { map = {}; });
+  const clipUrl = (file) => 'audio/' + file + '?v=' + AUDIO_V;
+  const ready = Promise.all([
+    fetch(clipUrl('manifest.json')).then((r) => r.json()).then((m) => { map = m || {}; }).catch(() => { map = {}; }),
+    fetch(clipUrl('spell/times.json')).then((r) => r.json()).then((t) => { spellTimes = t || {}; }).catch(() => { spellTimes = {}; }),
+  ]);
 
   /* Names stay on screen. These two lines are the only cheers that used to include one. */
   function unnamed(text) {
@@ -1156,37 +1163,60 @@ const Speech = (() => {
       }
       const el = audio;
       let finished = false;
+      let raf = 0;
+      const token = ++clipToken;
+      /* Drop the previous ended handler before changing src. Otherwise the
+         event from the clip that just finished resolves the new one immediately
+         and the old file plays again. */
+      el.onended = null;
+      el.onerror = null;
+      try { el.pause(); } catch (e) { /* not playing */ }
       const finish = () => {
         if (finished) return;
         finished = true;
+        if (raf) cancelAnimationFrame(raf);
         clearInterval(watch);
         clearTimeout(timer);
-        el.onended = null;
+        if (el.onended && token === clipToken) el.onended = null;
         el.onerror = null;
         resolve();
       };
-      const watch = setInterval(() => { if (myGen !== gen) finish(); }, 40);
-      const timer = setTimeout(finish, 15000);
-      el.onended = finish;
-      el.onerror = () => {
-        if (myGen !== gen) { finish(); return; }
-        if (!misses.includes(line)) {
-          misses.push(line);
-          console.warn('[kwords] voice clip failed:', line);
+      const watch = setInterval(() => { if (myGen !== gen || token !== clipToken) finish(); }, 40);
+      const timer = setTimeout(finish, 20000);
+      const arm = () => {
+        if (finished || token !== clipToken) return;
+        el.onended = () => { if (token === clipToken) finish(); };
+        el.onerror = () => {
+          if (token !== clipToken || myGen !== gen) { finish(); return; }
+          if (!misses.includes(line)) {
+            misses.push(line);
+            console.warn('[kwords] voice clip failed:', line);
+          }
+          finish();
+        };
+        if (opts.onTime) {
+          const tick = () => {
+            if (finished || token !== clipToken) return;
+            try { opts.onTime(el.currentTime || 0); } catch (e) { /* ignore */ }
+            raf = requestAnimationFrame(tick);
+          };
+          raf = requestAnimationFrame(tick);
         }
-        finish();
       };
       el.volume = volume();
-      el.src = 'audio/' + file;
-      try { el.playbackRate = playback(opts); } catch (e) { /* applied again after play */ }
+      el.src = clipUrl(file);
+      try { el.load(); } catch (e) { /* ignore */ }
       const started = el.play();
       if (started && started.then) {
-        started.then(() => { try { el.playbackRate = playback(opts); } catch (e) { /* ignore */ } }).catch((err) => {
-          if (myGen !== gen) { finish(); return; }
+        started.then(() => {
+          arm();
+          try { el.playbackRate = playback(opts); } catch (e) { /* ignore */ }
+        }).catch((err) => {
+          if (myGen !== gen || token !== clipToken) { finish(); return; }
           console.warn('[kwords] voice clip failed:', line, err && err.message);
           finish();
         });
-      }
+      } else arm();
     });
   }
   async function drain() {
@@ -1223,23 +1253,39 @@ const Speech = (() => {
       const file = map && (map['Yes!'] || map.cat);
       if (!file) return;
       unlocker.volume = 0.001;
-      unlocker.src = 'audio/' + file;
+      unlocker.src = clipUrl(file);
       const started = unlocker.play();
       if (started && started.then) started.then(() => { unlocker.pause(); unlocker.currentTime = 0; }).catch(() => {});
     });
   }
-  /* Letter names, then the word, the way a teacher spells: S, U, N, sun.
-     About 250ms between clips. The clips themselves are trimmed, so this is the gap. */
-  async function spell(word, { onLetter } = {}) {
-    for (let i = 0; i < word.length; i++) {
-      if (onLetter) onLetter(i);
-      await speak(letterSay(word[i]), { interrupt: false });
-      await sleep(250);
-    }
-    if (onLetter) onLetter(-1);
-    await speak(word, { interrupt: false });
+  /* One recording: "C, A, T, cat". Highlight each letter from the saved times. */
+  function spellPhrase(word) {
+    return [...word].map((ch) => ch.toUpperCase()).join(', ') + ', ' + word;
   }
-  return { speak, spell, cancel, unlock, misses: () => misses.slice() };
+  function playSpell(word, { onLetter } = {}) {
+    const key = 'spell:' + word;
+    const times = spellTimes[word];
+    if (!map || !map[key]) {
+      const spoken = spellPhrase(word);
+      if (onLetter) {
+        const step = 450;
+        word.split('').forEach((_, i) => setTimeout(() => onLetter(i), i * step));
+        setTimeout(() => onLetter(-1), word.length * step);
+      }
+      return speak(spoken);
+    }
+    let last = null;
+    return speak(key, {
+      onTime(t) {
+        if (!onLetter || !times) return;
+        let mark = -2;
+        for (let i = 0; i < times.letters.length; i++) if (t + 0.02 >= times.letters[i]) mark = i;
+        if (t + 0.02 >= times.word) mark = -1;
+        if (mark !== last && mark !== -2) { last = mark; onLetter(mark); }
+      },
+    }).then(() => { if (onLetter) onLetter(-1); });
+  }
+  return { speak, playSpell, cancel, unlock, misses: () => misses.slice() };
 })();
 
 /* ---- 05-sound.js ---- */
@@ -1906,9 +1952,9 @@ const STAMP_100 = `<svg class="stamp100" viewBox="0 0 120 120" aria-label="100">
 const STAR_SVG = (on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17l-5.6 3 1.1-6.3L2.9 9.3l6.3-.9z" fill="${on ? '#FFC43D' : '#E6EEF7'}" stroke="#26315C" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
 const CRAYONS = ['#26315C', '#E8434F', '#2E9E5B', '#7B4FE0'];
 
-/* Phonics hint for a wrong letter: three beats, recorded with Jenny and checked
-   with speech-to-text. "cuh" was heard as the letters C-H, and "tuh" as "tah",
-   so c/k is "k... k... k..." and t is "t, t, t". */
+/* Phonics hint for a wrong letter only, three short beats in Ana's voice.
+   "cuh" was heard as the letters C-H, and "tuh" as "tah", so c/k is
+   "k... k... k..." and t is "t, t, t". */
 const PHONICS = {
   a: 'ah... ah... ah...', e: 'ehh... ehh... ehh...', i: 'if... if... if...', o: 'aww... aww... aww...', u: 'uhh... uhh... uhh...',
   b: 'buh... buh... buh...', c: 'k... k... k...', d: 'duh... duh... duh...', f: 'fuh. fuh. fuh.', g: 'gah... gah... gah...',
@@ -2002,7 +2048,7 @@ const Lesson = {
     });
     let alive = true;
     this.cleanup = () => { alive = false; };
-    const spell = async () => { await Speech.spell(w.w, { onLetter: (i) => alive && paint(i) }); if (alive) paint(-1); };
+    const spell = async () => { await Speech.playSpell(w.w, { onLetter: (i) => alive && paint(i) }); if (alive) paint(-1); };
     spellBtn.onclick = () => spell();
     const intro = async () => {
       pic.classList.add('bounce');
@@ -2202,12 +2248,15 @@ const Lesson = {
           pos++;
           if (slots.children[pos]) slots.children[pos].classList.add('next');
           Sound.pop();
-          if (pos === w.length) {
-            Sound.ding();
-            await Speech.spell(w);
-            await sleep(300);
+          const last = pos === w.length;
+          if (last) Sound.ding();
+          await Speech.speak(letterSay(ch));
+          if (!alive) return;
+          if (last) {
+            await Speech.speak(w, { interrupt: false });
+            await sleep(250);
             if (alive) this.next();
-          } else Speech.speak(letterSay(ch));
+          }
         } else {
           s.buildErrors++;
           missesHere++;
