@@ -457,6 +457,7 @@ table.g-table{width:100%;border-collapse:collapse;font-size:14px}
 .trial-funnel .plan-choice small{color:#2E3A66}
 .trial-funnel .trial-links{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:12px 0 0;font-size:16px;line-height:1.3;color:#2E3A66}
 .trial-funnel .auth-switch{color:#154A96;text-decoration:underline;text-underline-offset:3px;font-size:16px;min-height:44px;padding:10px 4px;display:inline-flex;align-items:center}
+.trial-funnel .not-now{width:100%;justify-content:center;min-height:48px;font-size:18px;margin-top:4px}
 .name-input{font-family:var(--f-display);font-weight:800;font-size:32px;text-align:center;padding:16px 18px}
 .steps-list{margin:0;padding-left:20px}
 .steps-list li{margin:6px 0}
@@ -710,6 +711,27 @@ const CONFIG = Object.assign({ appName: 'Kwords', supabaseUrl: '', supabaseKey: 
 CONFIG.supabaseUrl = String(CONFIG.supabaseUrl || '').trim().replace(/\/+$/, '');
 CONFIG.supabaseKey = String(CONFIG.supabaseKey || '').trim();
 
+/* Anonymous funnel counts. The body is only the event name. */
+function track(event) {
+  try {
+    if (event !== 'visit' && event !== 'name_entered' && event !== 'level1_start' && event !== 'level1_finish' && event !== 'play_more' && event !== 'gate_pass' && event !== 'signup_view' && event !== 'signup_submit' && event !== 'checkout_start') return;
+    if (!CONFIG.supabaseUrl || !CONFIG.supabaseKey) return;
+    const host = location.hostname;
+    if (location.protocol === 'file:' || host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]') return;
+    if ((location.hash || '').replace(/^#\/?/, '').split('/')[0] === 'internal') return;
+    if (event === 'visit') {
+      if (SessionPersist.get('kwords.track.visit')) return;
+      SessionPersist.set('kwords.track.visit', '1');
+    }
+    fetch(CONFIG.supabaseUrl + '/rest/v1/kw_events', {
+      method: 'POST',
+      keepalive: true,
+      headers: { apikey: CONFIG.supabaseKey, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ event: event }),
+    }).catch(function () {});
+  } catch (err) { /* never block the lesson */ }
+}
+
 /* ---------- curriculum ----------
    One sequence, worked through in order like a stack of worksheets.
    A child only moves on after finishing the word in front of them. */
@@ -791,40 +813,43 @@ function letterSay(l) {
    the optional database only receives an anonymous id, the age group and lesson numbers.
    Private mode and Firefox iOS strict tracking throw on localStorage. The in-memory
    copy still finishes the free lesson in this tab. */
-const Persist = {
-  mem: new Map(),
-  off: false,
-  disk() {
-    if (this.off) return null;
-    try { return window.localStorage; }
-    catch (e) { this.off = true; return null; }
-  },
-  get(key) {
-    if (this.mem.has(key)) return this.mem.get(key);
-    const d = this.disk();
-    if (!d) return null;
-    try {
-      const v = d.getItem(key);
-      if (v != null) this.mem.set(key, v);
-      return v;
-    } catch (e) { this.off = true; return null; }
-  },
-  set(key, value) {
-    const s = String(value);
-    this.mem.set(key, s);
-    const d = this.disk();
-    if (!d) return false;
-    try { d.setItem(key, s); return true; }
-    catch (e) { this.off = true; return false; }
-  },
-  remove(key) {
-    this.mem.delete(key);
-    const d = this.disk();
-    if (!d) return;
-    try { d.removeItem(key); }
-    catch (e) { this.off = true; }
-  },
-};
+function storagePersist(area) {
+  const bag = { mem: new Map(), off: false };
+  return {
+    disk() {
+      if (bag.off) return null;
+      try { return area === 'session' ? window.sessionStorage : window.localStorage; }
+      catch (e) { bag.off = true; return null; }
+    },
+    get(key) {
+      if (bag.mem.has(key)) return bag.mem.get(key);
+      const d = this.disk();
+      if (!d) return null;
+      try {
+        const v = d.getItem(key);
+        if (v != null) bag.mem.set(key, v);
+        return v;
+      } catch (e) { bag.off = true; return null; }
+    },
+    set(key, value) {
+      const s = String(value);
+      bag.mem.set(key, s);
+      const d = this.disk();
+      if (!d) return false;
+      try { d.setItem(key, s); return true; }
+      catch (e) { bag.off = true; return false; }
+    },
+    remove(key) {
+      bag.mem.delete(key);
+      const d = this.disk();
+      if (!d) return;
+      try { d.removeItem(key); }
+      catch (e) { bag.off = true; }
+    },
+  };
+}
+const Persist = storagePersist('local');
+const SessionPersist = storagePersist('session');
 const Store = {
   KEY: 'kwords.v1',
   d: null,
@@ -1054,10 +1079,11 @@ const Stats = {
 
 /* ---- 04-speech.js ---- */
 /* ---------- recorded voice ----------
-   One voice, en-US-AnaNeural, saved under audio/ and listed in audio/manifest.json.
-   Clips play in order on a single audio element. A child's name is never spoken
-   and never sent to the fallback voice. If a clip is missing, the device voice
-   says that line and it is logged. */
+   Words, praise and sentences are en-US-AnaNeural. Letter names and the phonics
+   hints are en-US-JennyNeural, so the consonants stay clear. Both are listed in
+   audio/manifest.json. Clips play in order on a single audio element. A child's
+   name is never spoken and never sent to the fallback voice. If a clip is
+   missing, the device voice says that line and it is logged. */
 const Speech = (() => {
   const synth = window.speechSynthesis || null;
   const audio = new Audio();
@@ -1202,14 +1228,16 @@ const Speech = (() => {
       if (started && started.then) started.then(() => { unlocker.pause(); unlocker.currentTime = 0; }).catch(() => {});
     });
   }
+  /* Letter names, then the word, the way a teacher spells: S, U, N, sun.
+     About 250ms between clips. The clips themselves are trimmed, so this is the gap. */
   async function spell(word, { onLetter } = {}) {
     for (let i = 0; i < word.length; i++) {
       if (onLetter) onLetter(i);
-      await speak(letterSay(word[i]), { rate: 0.9, interrupt: false });
-      await sleep(90);
+      await speak(letterSay(word[i]), { interrupt: false });
+      await sleep(250);
     }
     if (onLetter) onLetter(-1);
-    await speak(word, { rate: 0.85, interrupt: false });
+    await speak(word, { interrupt: false });
   }
   return { speak, spell, cancel, unlock, misses: () => misses.slice() };
 })();
@@ -1878,14 +1906,15 @@ const STAMP_100 = `<svg class="stamp100" viewBox="0 0 120 120" aria-label="100">
 const STAR_SVG = (on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17l-5.6 3 1.1-6.3L2.9 9.3l6.3-.9z" fill="${on ? '#FFC43D' : '#E6EEF7'}" stroke="#26315C" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
 const CRAYONS = ['#26315C', '#E8434F', '#2E9E5B', '#7B4FE0'];
 
-/* Phonics hint for a wrong letter: three beats of the short sound, checked with speech-to-text.
-   Hard c and g use kah/gah ("cuh"/"guh" were read back as the letter names). */
+/* Phonics hint for a wrong letter: three beats, recorded with Jenny and checked
+   with speech-to-text. "cuh" was heard as the letters C-H, and "tuh" as "tah",
+   so c/k is "k... k... k..." and t is "t, t, t". */
 const PHONICS = {
-  a: 'ah... ah... ah...', e: 'eh! eh! eh!', i: 'iff... iff... iff...', o: 'aw... aw... aw...', u: 'uhh... uhh... uhh...',
-  b: 'buh... buh... buh...', c: 'kah... kah... kah...', d: 'duh... duh... duh...', f: 'fuh... fuh... fuh...', g: 'gah... gah... gah...',
-  h: 'huh... huh... huh...', j: 'juh... juh... juh...', k: 'kah... kah... kah...', l: 'lah... lah... lah...', m: 'muh... muh... muh...',
-  n: 'nuh... nuh... nuh...', p: 'pah... pah... pah...', q: 'kwuh... kwuh... kwuh...', r: 'ruh... ruh... ruh...', s: 'sss... sss... sss...',
-  t: 'tuh... tuh... tuh...', v: 'vuh... vuh... vuh...', w: 'wuh... wuh... wuh...', x: 'ks... ks... ks...', y: 'yuh... yuh... yuh...',
+  a: 'ah... ah... ah...', e: 'ehh... ehh... ehh...', i: 'if... if... if...', o: 'aww... aww... aww...', u: 'uhh... uhh... uhh...',
+  b: 'buh... buh... buh...', c: 'k... k... k...', d: 'duh... duh... duh...', f: 'fuh. fuh. fuh.', g: 'gah... gah... gah...',
+  h: 'huh... huh... huh...', j: 'jah... jah... jah...', k: 'k... k... k...', l: 'lah... lah... lah...', m: 'muh... muh... muh...',
+  n: 'nnn... nnn... nnn...', p: 'pah... pah... pah...', q: 'kwuh... kwuh... kwuh...', r: 'rruh... rruh... rruh...', s: 'sss... sss... sss...',
+  t: 't, t, t', v: 'vah... vah... vah...', w: 'wuh... wuh... wuh...', x: 'ks... ks... ks...', y: 'yuh... yuh... yuh...',
   z: 'zzz... zzz... zzz...',
 };
 
@@ -1903,10 +1932,13 @@ const Lesson = {
   quit() { this.cleanupStep(); Speech.cancel(); this.s = null; go('#/kid'); },
   render(root) {
     if (!this.s || this.s.finished) {
-      // A reloaded #/lesson has no in-memory step, but the saved child can still start Level 1.
-      // Sending them to #/kid shows "Let's play" again and, if each hash change reloads, loops.
-      const kid = tasteLocked() && !tasteDone() ? Kids.active() : null;
-      if (kid) this.prepare(kid, WORDS[levelStart(kid.level || 1)] || WORDS[0]);
+      // A reload has no in-memory step. While free words remain, start the next
+      // Level 1 word here. Redirecting to #/kid shows Let's play again and loops
+      // if the hash change reloads the page. A finished step stays put until
+      // Next word or Keep going.
+      const kid = !this.s && tasteLocked() && !FreePlay.blocked() ? Kids.active() : null;
+      const word = kid ? (nextLevel1Word(kid) || WORDS[levelStart(1)] || WORDS[0]) : null;
+      if (kid && word) this.prepare(kid, word);
       else { this.s = null; go('#/kid', true); return; }
     }
     const s = this.s;
@@ -1974,11 +2006,6 @@ const Lesson = {
     spellBtn.onclick = () => spell();
     const intro = async () => {
       pic.classList.add('bounce');
-      await Speech.speak('Our word today is', { rate: 1 });
-      if (!alive) return;
-      await Speech.speak(w.w, { rate: 0.8 });
-      await sleep(250);
-      if (!alive) return;
       await spell();
       if (alive) this.enableNext();
     };
@@ -2213,7 +2240,9 @@ const Lesson = {
     if (t >= 0.85 && ft && be <= 1) stars = 3;
     else if (t >= 0.7 && (ft || be <= 2)) stars = 2;
     const seconds = Math.min(1800, (performance.now() - s.t0) / 1000);
+    const countNew = !s.practice && s.word.level === 1 && tasteLocked() && !Stats.learnedSet(s.kid).has(s.word.w);
     const { sticker } = Plan.complete(s.kid, s.word, { practice: s.practice, stars, trace, firstTry: s.firstTry, buildErrors: s.buildErrors, seconds });
+    if (countNew) s.freeCount = FreePlay.recordDistinct(s.word.w);
     this.celebrate({ stars, sticker });
   },
   celebrate({ stars, sticker }) {
@@ -2225,14 +2254,24 @@ const Lesson = {
     const stampWrap = h('div', { class: 'stamp-wrap', html: STAMP_100 });
     const buttons = h('div', { class: 'row' });
     const done = (hash) => { Speech.cancel(); ov.remove(); this.s = null; go(hash); };
-    const freeDone = !s.practice && tasteLocked() && tasteDone();
-    if (freeDone) {
+    const freeWord = !s.practice && s.word.level === 1 && tasteLocked();
+    const askSignup = freeWord && FreePlay.blocked();
+    if (askSignup) {
       buttons.append(h('button', { class: 'btn sun big pulse', type: 'button', onclick: () => {
         Speech.cancel();
         ov.remove();
         this.s = null;
+        View.plea = false;
         go('#/');
       } }, 'Keep going'));
+    } else if (freeWord) {
+      const kid = s.kid;
+      buttons.append(h('button', { class: 'btn leaf big pulse', type: 'button', onclick: () => {
+        Speech.cancel();
+        ov.remove();
+        this.s = null;
+        startFreeLesson(kid);
+      } }, 'Next word!'));
     } else {
       if (WORD_PAGE[word.w]) buttons.append(h('button', { class: 'btn grape', html: `${icon('palette', 26)}<span>Colour the ${word.w}</span>`, onclick: () => done('#/paint/' + WORD_PAGE[word.w]) }));
       buttons.append(h('button', { class: 'btn sun', html: `${icon('home', 26)}<span>Home</span>`, onclick: () => done('#/kid') }));
@@ -2247,6 +2286,7 @@ const Lesson = {
     ov.append(...parts);
     $('#overlay-root').append(ov);
     this.root && (this.root.style.visibility = 'hidden');
+    if (s.freeCount === 10) track('level1_finish');
     confetti(canvas);
     Sound.cheer();
     setTimeout(() => Speech.speak('Great job, superstar!', { rate: 1.05 }), 380);
@@ -3441,7 +3481,7 @@ async function parentGate() {
   while (opts.size < 3) opts.add(ans + pickOne([-a, a, -b, b, 2, -2, 10]));
   const choice = await modal({ title: 'Grown-ups only', text: 'Tap the answer to continue.', big: `${a} × ${b} = ?`,
     buttons: [...shuffle([...opts]).map((v) => ({ label: String(v), cls: 'sea', value: v })), { label: 'Cancel', cls: '', value: null }] });
-  if (choice === ans) { View.gateUntil = Date.now() + 10 * 60 * 1000; return true; }
+  if (choice === ans) { View.gateUntil = Date.now() + 10 * 60 * 1000; track('gate_pass'); return true; }
   if (choice != null) toast('Not quite. Ask a grown-up to help.');
   return false;
 }
@@ -4102,7 +4142,7 @@ function sampleReport() {
 /* ---------- accounts and subscription ----------
    Empty KWORDS_CONFIG: this whole block stays idle and lessons work offline.
    With Supabase filled in, a new child still plays the first full lesson
-   (Level 1) before any account. After that celebration, the child is asked
+   (Level 1) before any account. After 10 different Level 1 words, the child is asked
    if they want to play more. Yes opens the grown-up gate, then the trial
    sign-up. Active and trialing accounts skip the gate. Same entitlement
    rules as supabase/functions/_shared/billing.mjs. */
@@ -4456,6 +4496,7 @@ const Billing = {
     const currency = billingNormalizeCurrency(billingCountry() === 'CA' ? 'cad' : 'usd');
     const data = await this.postFunction('create-checkout', { currency, country: billingCountry(), returnUrl: Auth.pageUrl() });
     if (!data.url || !/^https:\/\//.test(data.url)) throw new Error('Checkout did not return a link.');
+    track('checkout_start');
     location.assign(data.url);
   },
   async openPortal() {
@@ -4519,6 +4560,67 @@ function trialPerkList() {
 }
 const PLAY_MORE_SVG = `<svg viewBox="0 0 280 170" aria-hidden="true"><circle cx="34" cy="34" r="13" fill="#6EC3F4" stroke="#26315C" stroke-width="2.6"/><circle cx="52" cy="28" r="10" fill="#6EC3F4" stroke="#26315C" stroke-width="2.6"/><circle cx="20" cy="30" r="7" fill="#6EC3F4" stroke="#26315C" stroke-width="2.6"/><ellipse cx="64" cy="86" rx="26" ry="34" fill="#FF9CC8" stroke="#26315C" stroke-width="3.2"/><path d="M56 116l8 10 8-10" fill="#FF9CC8" stroke="#26315C" stroke-width="3" stroke-linejoin="round"/><path d="M72 126c8 8 4 16-2 24" fill="none" stroke="#26315C" stroke-width="3" stroke-linecap="round"/><path d="M214 40l7 14 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#4CC27A" stroke="#26315C" stroke-width="3" stroke-linejoin="round"/><circle cx="164" cy="96" r="52" fill="#FFC43D" stroke="#26315C" stroke-width="3.4"/><circle cx="146" cy="86" r="6" fill="#26315C"/><circle cx="182" cy="86" r="6" fill="#26315C"/><path d="M144 110c8 12 32 12 40 0" fill="none" stroke="#26315C" stroke-width="3.4" stroke-linecap="round"/><ellipse cx="130" cy="102" rx="8" ry="5" fill="#F37370"/><ellipse cx="198" cy="102" rx="8" ry="5" fill="#F37370"/></svg>`;
 
+/* Signed-out free play: 10 different Level 1 words, then one more each time a grown-up says not now. */
+const FreePlay = {
+  LIMIT: 10,
+  KEY: 'kwords.freeWords',
+  mem: { done: 0, allowance: 10, seen: [] },
+  read() {
+    try {
+      const raw = JSON.parse(Persist.get(this.KEY) || 'null');
+      if (raw && typeof raw.done === 'number' && raw.done >= 0) {
+        const seen = Array.isArray(raw.seen) ? raw.seen.filter((w) => typeof w === 'string') : [];
+        this.mem = {
+          done: raw.done | 0,
+          allowance: Math.max(this.LIMIT, (raw.allowance | 0) || this.LIMIT),
+          seen,
+        };
+      }
+    } catch (e) { /* keep the in-memory counter */ }
+    if (!this.mem || typeof this.mem.done !== 'number') this.mem = { done: 0, allowance: this.LIMIT, seen: [] };
+    if (!Array.isArray(this.mem.seen)) this.mem.seen = [];
+    if (!this.mem.allowance) this.mem.allowance = this.LIMIT;
+    return this.mem;
+  },
+  write() {
+    Persist.set(this.KEY, JSON.stringify(this.mem));
+  },
+  done() { return this.read().done; },
+  blocked() { const s = this.read(); return s.done >= s.allowance; },
+  recordDistinct(word) {
+    const s = this.read();
+    if (!s.seen.includes(word)) {
+      s.seen.push(word);
+      s.done += 1;
+    }
+    this.mem = s;
+    this.write();
+    return s.done;
+  },
+  grantOne() {
+    const s = this.read();
+    s.allowance = s.done + 1;
+    this.mem = s;
+    this.write();
+  },
+};
+function nextLevel1Word(kid) {
+  const start = levelStart(1);
+  const level = LEVELS.find((l) => l.id === 1);
+  const end = start + (level ? level.words.length : 0);
+  const learned = Stats.learnedSet(kid);
+  for (let i = start; i < end; i++) if (!learned.has(WORDS[i].w)) return WORDS[i];
+  return null;
+}
+function speakIfClip(line) {
+  try {
+    if (typeof Speech === 'undefined' || !Speech || typeof Speech.speak !== 'function') return;
+    if (typeof Speech.hasClip === 'function' && !Speech.hasClip(line)) return;
+    if (Speech.clips && typeof Speech.clips === 'object' && !Speech.clips[line]) return;
+    const pending = Speech.speak(line);
+    if (pending && typeof pending.catch === 'function') pending.catch(() => {});
+  } catch (e) { /* no clip: stay quiet */ }
+}
 function tasteChild() {
   return Kids.active() || Kids.all()[0] || null;
 }
@@ -4533,8 +4635,9 @@ function tasteLocked() {
   return !billingIsEntitled(row);
 }
 function startFreeLesson(kid) {
+  if (!FreePlay.done()) track('level1_start');
   Kids.setActive(kid.id);
-  const word = WORDS[levelStart(kid.level || 1)] || WORDS[0];
+  const word = nextLevel1Word(kid) || WORDS[levelStart(kid.level || 1)] || WORDS[0];
   Lesson.begin(kid, word);
 }
 
@@ -4560,6 +4663,7 @@ const Screens = {
     play.onclick = () => {
       const n = name.value.trim();
       if (!n) { err.textContent = 'Type a first name to start.'; name.focus(); return; }
+      track('name_entered');
       const kid = Kids.add({ name: n, age: 4, avatar: AVATARS[0][0], level: 1 });
       startFreeLesson(kid);
     };
@@ -4604,7 +4708,10 @@ const Screens = {
     const scr = h('div', { class: 'screen kid play-more' });
     const more = h('button', { class: 'btn leaf big block pulse', type: 'button' }, 'Yes! More!');
     more.onclick = async () => {
-      if (await parentGate()) View.showAccount = true;
+      track('play_more');
+      const ok = await parentGate();
+      View.showAccount = !!ok;
+      View.plea = !ok;
       go('#/');
     };
     scr.append(h('div', { class: 'col play-more-col' },
@@ -4616,6 +4723,28 @@ const Screens = {
       if (!scr.isConnected) return;
       if (typeof Speech !== 'undefined' && Speech && typeof Speech.speak === 'function') Speech.speak('Want to play some more?');
       more.focus();
+    }, 400);
+  },
+  plea(root) {
+    const scr = h('div', { class: 'screen kid play-more' });
+    const yes = h('button', { class: 'btn bubble big block pulse', type: 'button' }, 'Yes! 1 more!');
+    yes.onclick = () => {
+      View.plea = false;
+      FreePlay.grantOne();
+      const kid = tasteChild();
+      if (kid) startFreeLesson(kid);
+      else go('#/');
+    };
+    const face = `<svg viewBox="0 0 220 160" aria-hidden="true"><circle cx="110" cy="88" r="58" fill="#FFC43D" stroke="#26315C" stroke-width="3.4"/><ellipse cx="88" cy="78" rx="11" ry="14" fill="#26315C"/><ellipse cx="134" cy="78" rx="11" ry="14" fill="#26315C"/><circle cx="92" cy="73" r="3.5" fill="#fff"/><circle cx="138" cy="73" r="3.5" fill="#fff"/><path d="M90 112c10 12 30 12 40 0" fill="none" stroke="#26315C" stroke-width="3.4" stroke-linecap="round"/><ellipse cx="68" cy="100" rx="10" ry="6" fill="#FF9CC8"/><ellipse cx="152" cy="100" rx="10" ry="6" fill="#FF9CC8"/></svg>`;
+    scr.append(h('div', { class: 'col play-more-col' },
+      h('div', { class: 'play-more-art', html: face, 'aria-hidden': 'true' }),
+      h('h1', { class: 'kid-title' }, 'Pleeease, just 1 more?'),
+      yes));
+    root.append(scr);
+    setTimeout(() => {
+      if (!scr.isConnected) return;
+      speakIfClip('Pleeease, just 1 more?');
+      yes.focus();
     }, 400);
   },
   picker(root) {
@@ -4790,7 +4919,7 @@ const Screens = {
       if (finishedKid) {
         pitch.append(
           h('div', { class: 'trial-mark', html: trialMarkSVG(), 'aria-hidden': 'true' }),
-          h('h1', { class: 'trial-hero' }, `${finishedKid.name} finished Level 1!`),
+          h('h1', { class: 'trial-hero' }, FreePlay.done() >= 10 ? `${finishedKid.name} finished 10 words!` : `${finishedKid.name} finished Level 1!`),
           h('p', { class: 'trial-lead' }, 'Create a free 30-day trial to keep going.'));
       }
       if (withPerks) pitch.append(trialPerkList());
@@ -4854,6 +4983,7 @@ const Screens = {
 
       const title = mode === 'magic' ? 'Email a sign-in link' : (mode === 'signin' ? 'Sign in' : 'Create an account');
       paintPitch(mode === 'signup');
+      if (mode === 'signup') track('signup_view');
       const email = h('input', { class: 'g-input', type: 'email', autocomplete: 'email', required: true, maxlength: 200, placeholder: 'you@example.com', 'aria-label': 'Email' });
       const password = mode === 'magic' ? null : h('input', {
         class: 'g-input', type: 'password', autocomplete: mode === 'signin' ? 'current-password' : 'new-password',
@@ -4888,6 +5018,7 @@ const Screens = {
           }
           if (mode === 'signin') await Auth.signIn(addr, password.value);
           else {
+            track('signup_submit');
             const session = await Auth.signUp(addr, password.value);
             if (!session) {
               err.hidden = false;
@@ -4913,7 +5044,14 @@ const Screens = {
       if (mode === 'signup') switches.append('Already have an account? ', link('Sign in', 'signin'), ' · ', link('Email me a link', 'magic'));
       else if (mode === 'signin') switches.append('New here? ', link('Create an account', 'signup'), ' · ', link('Email me a link', 'magic'));
       else switches.append(link('Use a password instead', 'signin'));
-      card.append(form, switches);
+      const notNow = h('button', { type: 'button', class: 'auth-switch not-now' }, 'Not now');
+      notNow.onclick = () => {
+        View.showAccount = false;
+        View.accountMode = null;
+        View.plea = FreePlay.blocked();
+        go('#/');
+      };
+      card.append(form, switches, h('p', { class: 'trial-links' }, notNow));
     };
     draw();
   },
@@ -4921,7 +5059,7 @@ const Screens = {
 
 /* ---- 16-main.js ---- */
 /* ---------- routing & start-up ---------- */
-const View = { cleanup: null, gateUntil: 0, showAccount: false, accountMode: null };
+const View = { cleanup: null, gateUntil: 0, showAccount: false, accountMode: null, plea: false };
 let renderGen = 0;
 let renderNest = 0;
 let redirectCount = 0;
@@ -4982,7 +5120,11 @@ async function render() {
       if (!skipGate && Date.now() >= (View.gateUntil || 0)) {
         const ok = await parentGate();
         if (gen !== renderGen) return;
-        if (!ok) { Screens.askGrownup(app); return; }
+        if (!ok) {
+          if (!gate.user && FreePlay.blocked()) { View.plea = true; Screens.plea(app); return; }
+          Screens.askGrownup(app);
+          return;
+        }
       }
       if (gen !== renderGen) return;
       Screens.account(app, gate);
@@ -5009,14 +5151,18 @@ async function render() {
         View.showAccount = false;
         await openGate(gate);
         return;
-      } else if (route === 'lesson' && !tasteDone()) {
+      } else if (View.plea && FreePlay.blocked()) {
+        Screens.plea(app);
+        return;
+      } else if (route === 'lesson' && !FreePlay.blocked()) {
+        // Free words use the real listen, trace, find and build steps.
         // No saved child: stay on the name screen. Don't fall through to the
         // grown-up setup form, and don't redirect, or a reload loops.
         if (!Kids.all().length) { Screens.tasteStart(app); return; }
       } else if (!Kids.all().length) {
         Screens.tasteStart(app);
         return;
-      } else if (!tasteDone()) {
+      } else if (!FreePlay.blocked()) {
         Screens.tasteResume(app);
         return;
       } else {
@@ -5053,6 +5199,7 @@ async function render() {
 
 function boot() {
   Store.load();
+  track('visit');
   Auth.captureUrl();
   document.title = CONFIG.appName;
   const unlock = () => { Sound.unlock(); Speech.unlock(); };
