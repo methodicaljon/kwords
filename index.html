@@ -1039,10 +1039,11 @@ const Stats = {
 
 /* ---- 04-speech.js ---- */
 /* ---------- recorded voice ----------
-   One voice, en-US-AnaNeural, saved under audio/ and listed in audio/manifest.json.
-   Clips play in order on a single audio element. A child's name is never spoken
-   and never sent to the fallback voice. If a clip is missing, the device voice
-   says that line and it is logged. */
+   Words, praise and sentences are en-US-AnaNeural. Letter names and the phonics
+   hints are en-US-JennyNeural, so the consonants stay clear. Both are listed in
+   audio/manifest.json. Clips play in order on a single audio element. A child's
+   name is never spoken and never sent to the fallback voice. If a clip is
+   missing, the device voice says that line and it is logged. */
 const Speech = (() => {
   const synth = window.speechSynthesis || null;
   const audio = new Audio();
@@ -1187,14 +1188,16 @@ const Speech = (() => {
       if (started && started.then) started.then(() => { unlocker.pause(); unlocker.currentTime = 0; }).catch(() => {});
     });
   }
+  /* Letter names, then the word, the way a teacher spells: S, U, N, sun.
+     About 250ms between clips. The clips themselves are trimmed, so this is the gap. */
   async function spell(word, { onLetter } = {}) {
     for (let i = 0; i < word.length; i++) {
       if (onLetter) onLetter(i);
-      await speak(letterSay(word[i]), { rate: 0.9, interrupt: false });
-      await sleep(90);
+      await speak(letterSay(word[i]), { interrupt: false });
+      await sleep(250);
     }
     if (onLetter) onLetter(-1);
-    await speak(word, { rate: 0.85, interrupt: false });
+    await speak(word, { interrupt: false });
   }
   return { speak, spell, cancel, unlock, misses: () => misses.slice() };
 })();
@@ -1863,14 +1866,15 @@ const STAMP_100 = `<svg class="stamp100" viewBox="0 0 120 120" aria-label="100">
 const STAR_SVG = (on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17l-5.6 3 1.1-6.3L2.9 9.3l6.3-.9z" fill="${on ? '#FFC43D' : '#E6EEF7'}" stroke="#26315C" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
 const CRAYONS = ['#26315C', '#E8434F', '#2E9E5B', '#7B4FE0'];
 
-/* Phonics hint for a wrong letter: three beats of the short sound, checked with speech-to-text.
-   Hard c and g use kah/gah ("cuh"/"guh" were read back as the letter names). */
+/* Phonics hint for a wrong letter: three beats, recorded with Jenny and checked
+   with speech-to-text. "cuh" was heard as the letters C-H, and "tuh" as "tah",
+   so c/k is "k... k... k..." and t is "t, t, t". */
 const PHONICS = {
-  a: 'ah... ah... ah...', e: 'eh! eh! eh!', i: 'iff... iff... iff...', o: 'aw... aw... aw...', u: 'uhh... uhh... uhh...',
-  b: 'buh... buh... buh...', c: 'kah... kah... kah...', d: 'duh... duh... duh...', f: 'fuh... fuh... fuh...', g: 'gah... gah... gah...',
-  h: 'huh... huh... huh...', j: 'juh... juh... juh...', k: 'kah... kah... kah...', l: 'lah... lah... lah...', m: 'muh... muh... muh...',
-  n: 'nuh... nuh... nuh...', p: 'pah... pah... pah...', q: 'kwuh... kwuh... kwuh...', r: 'ruh... ruh... ruh...', s: 'sss... sss... sss...',
-  t: 'tuh... tuh... tuh...', v: 'vuh... vuh... vuh...', w: 'wuh... wuh... wuh...', x: 'ks... ks... ks...', y: 'yuh... yuh... yuh...',
+  a: 'ah... ah... ah...', e: 'ehh... ehh... ehh...', i: 'if... if... if...', o: 'aww... aww... aww...', u: 'uhh... uhh... uhh...',
+  b: 'buh... buh... buh...', c: 'k... k... k...', d: 'duh... duh... duh...', f: 'fuh. fuh. fuh.', g: 'gah... gah... gah...',
+  h: 'huh... huh... huh...', j: 'jah... jah... jah...', k: 'k... k... k...', l: 'lah... lah... lah...', m: 'muh... muh... muh...',
+  n: 'nnn... nnn... nnn...', p: 'pah... pah... pah...', q: 'kwuh... kwuh... kwuh...', r: 'rruh... rruh... rruh...', s: 'sss... sss... sss...',
+  t: 't, t, t', v: 'vah... vah... vah...', w: 'wuh... wuh... wuh...', x: 'ks... ks... ks...', y: 'yuh... yuh... yuh...',
   z: 'zzz... zzz... zzz...',
 };
 
@@ -1950,11 +1954,6 @@ const Lesson = {
     spellBtn.onclick = () => spell();
     const intro = async () => {
       pic.classList.add('bounce');
-      await Speech.speak('Our word today is', { rate: 1 });
-      if (!alive) return;
-      await Speech.speak(w.w, { rate: 0.8 });
-      await sleep(250);
-      if (!alive) return;
       await spell();
       if (alive) this.enableNext();
     };
