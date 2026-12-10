@@ -22,23 +22,19 @@ Supabase → **Authentication** → **Sign In / Providers** → **Email**:
 - **Site URL**: the https address of the site, with no hash. Example: `https://words.example.com/`
 - **Redirect URLs**: that same address, and `https://words.example.com/**`
 
-## 3. Stripe price
+## 3. Stripe prices
 
-One recurring price. Default currency **USD 19.99**. Add a currency option **CAD 19.99**. Do not add other currencies. Checkout then charges CAD only when we ask for it (Canada) and USD otherwise. It does not convert the price into a third currency.
+Three prices on product `prod_VmUaR2wvYVKDxf`. Each is USD with a CAD currency option at the same number. Checkout asks for CAD in Canada and USD otherwise. It does not convert into a third currency.
 
-**Dashboard** (test mode first — toggle **Test mode** on):
+| Plan | Amount | Price id | Checkout |
+| --- | --- | --- | --- |
+| Monthly | 6.99 | `price_1Ul3CpDWDXVUBixjLTEnxq7M` | subscription, 30-day trial |
+| Yearly | 39 | `price_1Ul3CsDWDXVUBixjfzj56cUv` | subscription, 30-day trial |
+| Lifetime | 29 | `price_1Ul3CtDWDXVUBixjcwgEKEbs` | one payment, no trial |
 
-1. **Product catalog** → **Add product**. Name: `Kwords`.
-2. Price: **Recurring**, **Monthly**, **19.99**, currency **USD**. Save.
-3. Open that price → **Add a price by currency** (or **Add currency**) → **CAD** **19.99**. Save.
-4. Copy the price id. It starts with `price_`.
+The old 19.99 price `price_1UkvbHDWDXVUBixjqznikshY` stays for people already subscribed. New checkout does not offer it. The ids live in `supabase/functions/_shared/billing.mjs`. A paid lifetime row is `status: active` with that price id and no subscription id, which the app treats as premium.
 
-**Or the API**, after `stripe login`:
-
-```bash
-stripe products create --name="Kwords" -d "description=Word of the day for ages 3 and 4"
-stripe prices create --product=prod_XXX -d unit_amount=1999 -d currency=usd -d "recurring[interval]=month" -d "currency_options[cad][unit_amount]=1999"
-```
+The live prices above are already created. Do not make another 19.99 price for new sign-ups.
 
 **Customer portal** (so parents can cancel): **Settings** → **Billing** → **Customer portal** → turn it on, allow cancellation, and save. The direct page is [dashboard.stripe.com/test/settings/billing/portal](https://dashboard.stripe.com/test/settings/billing/portal) in test mode.
 
@@ -59,7 +55,7 @@ supabase functions deploy stripe-webhook --no-verify-jwt
 Set secrets (test keys first). No quotes needed if the values have no spaces. These never go in `index.html`.
 
 ```bash
-supabase secrets set STRIPE_SECRET_KEY=sk_test_XXX STRIPE_WEBHOOK_SECRET=whsec_XXX STRIPE_PRICE_ID=price_XXX
+supabase secrets set STRIPE_SECRET_KEY=sk_test_XXX STRIPE_WEBHOOK_SECRET=whsec_XXX
 ```
 
 `STRIPE_WEBHOOK_SECRET` comes from the next step. You can set the key and price id now, then set the webhook secret after.
@@ -108,14 +104,14 @@ Upload that file to the host.
 3. Card `4242 4242 4242 4242`, any future date, any CVC, any postal code.
 4. You should land back on Kwords with lessons unlocked. **For grown-ups → Settings → Manage billing** opens the cancel page.
 
-Canada is billed **19.99 CAD**. Every other choice is **19.99 USD**. The trial is 30 days. The card is saved immediately and the first charge is when the trial ends. A second trial is not offered after a subscription has existed. Canceling keeps access until the period ends; a failed payment locks lessons until the card is updated in Manage billing.
+Canada is billed the same numbers in **CAD**. Every other choice is **USD**. Monthly and yearly include a 30-day trial. Lifetime is one payment of 29 and does not start a trial. The card is saved immediately on a trial and the first charge is when the trial ends. A second trial is not offered after a subscription has existed. A lifetime purchase stays premium. Canceling a subscription keeps access until the period ends; a failed payment locks lessons until the card is updated in Manage billing.
 
 ## Go live
 
 Repeat the price, the portal save, and the webhook in **live** mode (live price id, live `sk_live_...`, live `whsec_...`). Then:
 
 ```bash
-supabase secrets set STRIPE_SECRET_KEY=sk_live_XXX STRIPE_WEBHOOK_SECRET=whsec_XXX STRIPE_PRICE_ID=price_XXX
+supabase secrets set STRIPE_SECRET_KEY=sk_live_XXX STRIPE_WEBHOOK_SECRET=whsec_XXX
 ```
 
 Switch all three together. Test customers are not live customers. If a test id gets stuck on an account, delete that row in **Table Editor → subscriptions**.

@@ -5,7 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#CFEAFB">
-<meta name="description" content="Kwords: a short word of the day for ages 3 and 4. Listen, trace with a finger or stylus, find the picture, build the word, then colour.">
+<meta name="description" content="Your 3-year-old's first words, one a day. Hear it, spell it, say it. Five minutes a day. Ages 3–4. Ten words free.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kwords">
+<meta property="og:url" content="https://getkwords.com/">
+<meta property="og:title" content="Your 3-year-old's first words, one a day">
+<meta property="og:description" content="Hear it, spell it, say it. Five minutes a day for ages 3–4. Ten words free, then from $6.99 a month. No ads. The name stays on the device.">
+<meta property="og:image" content="https://getkwords.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Your 3-year-old's first words, one a day">
+<meta name="twitter:description" content="Hear it, spell it, say it. Five minutes a day for ages 3–4. Ten words free.">
+<meta name="twitter:image" content="https://getkwords.com/og.png">
 <title>Kwords</title>
 <script>
 /* ==================================================================
@@ -24,6 +36,7 @@ window.KWORDS_CONFIG = window.KWORDS_CONFIG || {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Grandstander:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FFC43D'/%3E%3Cpath d='M20 12v40M44 26L22 40l24 14' fill='none' stroke='%2326315C' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{
   color-scheme: light;
@@ -483,6 +496,24 @@ table.g-table{width:100%;border-collapse:collapse;font-size:14px}
 .soon{background:#fff;border:3px dashed var(--ink);border-radius:18px;padding:12px 14px}
 .soon b{font-family:var(--f-display);font-size:18px}
 .soon p{margin:4px 0 0;color:var(--ink-2);font-weight:700}
+.land{align-items:center}
+.land-wrap{width:min(440px,100%);display:flex;flex-direction:column;gap:16px;padding-bottom:28px}
+.land h1{font-size:clamp(34px,9vw,48px);line-height:1.05;margin:0;text-align:center}
+.land-lead{margin:0;text-align:center;font-weight:700;font-size:18px;color:#2E3A66}
+.land-note{margin:0;text-align:center;font-weight:700;color:var(--ink-2)}
+.land-steps{display:flex;flex-direction:column;gap:10px}
+.land-step{display:flex;gap:12px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:12px;box-shadow:var(--lift-sm)}
+.land-step .emoji{font-size:36px;width:52px;text-align:center}
+.land-step b{font-family:var(--f-display);font-size:18px}
+.land-step p{margin:2px 0 0;font-weight:700;color:var(--ink-2)}
+.land-price{background:#fff;border:3px solid var(--ink);border-radius:22px;padding:16px;box-shadow:var(--lift);text-align:center}
+.land-price b{font-family:var(--f-display);font-size:32px}
+.faq{display:flex;flex-direction:column;gap:8px}
+.faq details{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:10px 14px}
+.faq summary{font-family:var(--f-display);font-weight:800;font-size:18px;cursor:pointer}
+.faq p{margin:8px 0 0;font-weight:700;color:#2E3A66}
+.land-foot{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;font-weight:700}
+.land-foot button{background:none;border:0;color:#154A96;font-weight:800;font-size:16px;text-decoration:underline;min-height:44px}
 .steps-list{margin:0;padding-left:20px}
 .steps-list li{margin:6px 0}
 code{background:#EEF1F5;border-radius:6px;padding:1px 6px;font-size:14px}
@@ -4053,7 +4084,7 @@ const Internal = {
       h('p', { class: 'sub' }, 'Comparisons, the feedback inbox, accounts and this report need Supabase. The full steps are in SETUP.md:'),
       h('ol', { class: 'steps-list' },
         h('li', null, 'Create a project at supabase.com. In kwords-setup.sql, change the owner passcode on the line marked CHANGE ME, then paste the whole file into the SQL editor and press Run.'),
-        h('li', null, 'Deploy the three edge functions and set the Stripe secrets. Create one monthly price: 19.99 USD, plus a CAD 19.99 currency option.'),
+        h('li', null, 'Deploy the three edge functions and set the Stripe secret and webhook secret. New checkout uses the monthly, yearly, and lifetime prices in the billing code.'),
         h('li', null, 'Paste the project URL and the publishable key into the KWORDS SETTINGS block at the top of index.html. Leave both empty to run offline with no accounts.')),
       h('p', { class: 'g-note' }, 'The publishable key is safe to put in a web page: the tables are locked and the app can only call the functions in the setup file.'),
       h('div', { style: { marginTop: '12px' } }, h('button', { class: 'g-btn primary', onclick: () => { body.textContent = ''; this.draw(body, sampleReport(), true); } }, 'Preview with sample data'))));
@@ -4285,18 +4316,46 @@ function billingCountry() {
 function billingSetCountry(id) {
   try { sessionStorage.setItem('kwords.country', id === 'CA' ? 'CA' : 'US'); } catch (e) { /* private mode */ }
 }
+function billingPlan() {
+  try {
+    const saved = sessionStorage.getItem('kwords.plan');
+    if (saved === 'month' || saved === 'year' || saved === 'lifetime') return saved;
+  } catch (e) { /* private mode */ }
+  return 'year';
+}
+function billingSetPlan(id) {
+  try { sessionStorage.setItem('kwords.plan', id === 'month' || id === 'lifetime' ? id : 'year'); } catch (e) { /* private mode */ }
+}
 function billingDate(iso) {
   const d = new Date(iso || '');
   if (!iso || Number.isNaN(d.getTime())) return '';
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
+const CHECKOUT_PRICE_IDS = {
+  month: 'price_1Ul3CpDWDXVUBixjLTEnxq7M',
+  year: 'price_1Ul3CsDWDXVUBixjfzj56cUv',
+  lifetime: 'price_1Ul3CtDWDXVUBixjcwgEKEbs',
+  legacy: 'price_1UkvbHDWDXVUBixjqznikshY',
+};
+function billingIsLifetime(row) {
+  return !!(row && row.status === 'active' && row.price_id === CHECKOUT_PRICE_IDS.lifetime && !row.stripe_subscription_id);
+}
+function billingPriceLabel(row) {
+  const id = row && row.price_id;
+  if (id === CHECKOUT_PRICE_IDS.year) return { each: 'a year', amount: '$39' };
+  if (id === CHECKOUT_PRICE_IDS.legacy) return { each: 'each month', amount: '$19.99' };
+  if (id === CHECKOUT_PRICE_IDS.lifetime) return { each: '', amount: '$29' };
+  return { each: 'each month', amount: '$6.99' };
+}
 function billingStatusLine(row) {
   if (!row || !row.status || row.status === 'none' || row.status === 'incomplete') return '';
   const date = billingDate(row.current_period_end || row.trial_end);
   const money = String(row.currency || 'usd').toUpperCase() === 'CAD' ? 'CAD' : 'USD';
-  if (row.status === 'trialing') return `Free trial${date ? ' until ' + date : ''}. Then $19.99 ${money} each month.`;
+  const price = billingPriceLabel(row);
+  if (billingIsLifetime(row)) return 'Lifetime. One payment, no monthly charge.';
+  if (row.status === 'trialing') return `Free trial${date ? ' until ' + date : ''}. Then ${price.amount} ${money} ${price.each}.`;
   if (row.status === 'active' && row.cancel_at_period_end) return `Subscribed. Cancels${date ? ' on ' + date : ' at the end of this period'}.`;
-  if (row.status === 'active') return `Subscribed${date ? '. Renews on ' + date : ''} at $19.99 ${money}.`;
+  if (row.status === 'active') return `Subscribed${date ? '. Renews on ' + date : ''} at ${price.amount} ${money} ${price.each}.`;
   if (row.status === 'past_due' || row.status === 'unpaid') return 'The last payment didn’t go through. Update the card in Manage billing.';
   if (row.status === 'canceled') return 'This subscription is canceled.';
   if (row.status === 'paused') return 'This subscription is paused. Manage billing to resume it.';
@@ -4587,9 +4646,10 @@ const Billing = {
     if (!res.ok) throw new Error((data && data.error) || 'That didn’t work. Try again.');
     return data;
   },
-  async openCheckout() {
+  async openCheckout(plan) {
+    const choice = plan === 'month' || plan === 'lifetime' ? plan : 'year';
     const currency = billingNormalizeCurrency(billingCountry() === 'CA' ? 'cad' : 'usd');
-    const data = await this.postFunction('create-checkout', { currency, country: billingCountry(), returnUrl: Auth.pageUrl() });
+    const data = await this.postFunction('create-checkout', { plan: choice, currency, country: billingCountry(), returnUrl: Auth.pageUrl() });
     if (!data.url || !/^https:\/\//.test(data.url)) throw new Error('Checkout did not return a link.');
     track('checkout_start');
     location.assign(data.url);
@@ -4805,6 +4865,45 @@ const Screens = {
         kidForm(null, { submitLabel: 'Start learning', onDone: () => go('#/kid') })),
       h('button', { class: 'grown-link', html: `${icon('lock', 18)}<span>Restore a backup or open settings</span>`, onclick: async () => { if (await parentGate()) go('#/grown/settings'); } }));
     scr.append(col);
+    root.append(scr);
+  },
+  landing(root) {
+    const scr = h('div', { class: 'screen kid learn-screen land' });
+    const start = () => go('#/start');
+    const signIn = async () => {
+      if (!(await parentGate())) return;
+      View.accountMode = 'signin';
+      View.showAccount = true;
+      go('#/');
+    };
+    const how = h('div', { class: 'land-steps', id: 'how' });
+    [['🐱', 'Hear it', 'Ana says the word, then the letters.'], ['🔤', 'Spell it', 'Tap the letters in order.'], ['⭐', 'Say it', 'About five minutes, then a sticker.']].forEach(([emoji, title, body]) => {
+      how.append(h('div', { class: 'land-step' }, h('span', { class: 'emoji', 'aria-hidden': 'true' }, emoji), h('div', null, h('b', null, title), h('p', null, body))));
+    });
+    const faq = h('div', { class: 'faq', id: 'faq' });
+    [['What ages?', 'Made for ages 3 and 4. A path for ages 5–6 is coming.'], ['How long is a day?', 'About five minutes: hear the word, trace it, find the picture, spell it.'], ['Ads or accounts?', 'No ads. Ten words are free with no account. The child’s name stays on this device.']].forEach(([q, a]) => {
+      faq.append(h('details', null, h('summary', null, q), h('p', null, a)));
+    });
+    scr.append(h('div', { class: 'land-wrap' },
+      h('div', { html: logoSVG(64), style: { marginTop: '8px' } }),
+      h('h1', { class: 'kid-title' }, 'Your 3-year-old’s first words, one a day'),
+      h('p', { class: 'land-lead' }, 'Hear it, spell it, say it. Five minutes a day. Ages 3–4.'),
+      h('button', { class: 'btn sun big block pulse', type: 'button', onclick: start }, 'Try 10 free words'),
+      h('p', { class: 'land-note' }, 'No account needed.'),
+      h('h2', { class: 'kid-title', style: { fontSize: '28px', margin: '12px 0 0' }, id: 'grownups' }, 'For grown-ups'),
+      h('h2', { class: 'kid-title', style: { fontSize: '22px', margin: 0 } }, 'How it works'),
+      how,
+      h('div', { class: 'land-steps', id: 'pricing' },
+        h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Yearly · best value'), h('p', null, '$39 a year after a 30-day free trial.'))),
+        h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Monthly'), h('p', null, '$6.99 a month after a 30-day free trial.'))),
+        h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Lifetime · launch deal'), h('p', null, '$29 once. No trial and no monthly charge.')))),
+      h('p', { class: 'land-note' }, 'Same numbers in CAD for Canada and USD everywhere else. A card is saved for the trial. Cancel any time before it ends.'),
+      h('h2', { class: 'kid-title', style: { fontSize: '22px', margin: 0 } }, 'Questions'),
+      faq,
+      h('div', { class: 'land-foot' },
+        h('button', { type: 'button', onclick: start }, 'Try 10 free words'),
+        h('button', { type: 'button', onclick: signIn }, 'Sign in'),
+        h('span', null, 'getkwords.com'))));
     root.append(scr);
   },
   tasteStart(root) {
@@ -5177,18 +5276,35 @@ const Screens = {
     const draw = () => {
       card.textContent = '';
       let country = billingCountry();
+      let plan = billingPlan();
       const fine = h('p', { class: 'g-note' });
       const alreadySubscribed = !!(row && row.stripe_subscription_id);
+      const planCopy = {
+        year: ['30 days free, then $39 a year.', 'The free trial was already used. $39 a year.'],
+        month: ['30 days free, then $6.99 a month.', 'The free trial was already used. $6.99 a month.'],
+        lifetime: ['$29 once. No trial and no monthly charge.', '$29 once. No trial and no monthly charge.'],
+      };
       const paintFine = () => {
         const money = country === 'CA' ? 'CAD' : 'USD';
-        fine.textContent = alreadySubscribed
-          ? `$19.99 ${money} each month. The free trial was already used on this account.`
-          : `30 days free, then $19.99 ${money} each month. A card is required today. You won’t be charged until the trial ends.`;
+        const line = planCopy[plan][alreadySubscribed && plan !== 'lifetime' ? 1 : 0];
+        fine.textContent = line.replace(/\$/g, '$') + ` Billed in ${money}. A card is required today.`;
       };
       paintFine();
+      const plans = h('div', { class: 'plan-choice', role: 'group', 'aria-label': 'Plan' });
+      [['year', 'Yearly', '$39 / year', 'Best value'], ['month', 'Monthly', '$6.99 / month', ''], ['lifetime', 'Lifetime', '$29 once', 'Launch deal']].forEach(([id, name, price, badge]) => {
+        const b = h('button', { type: 'button', class: 'g-btn', 'aria-pressed': String(plan === id) }, h('b', null, name + (badge ? ' · ' + badge : '')), h('small', null, price));
+        b.onclick = () => {
+          plan = id;
+          billingSetPlan(id);
+          $$('button', plans).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+          paintFine();
+          if (typeof start !== 'undefined' && start) start.textContent = plan === 'lifetime' ? 'Get lifetime' : (alreadySubscribed ? 'Subscribe again' : 'Start free trial');
+        };
+        plans.append(b);
+      });
       const picker = h('div', { class: 'plan-choice', role: 'group', 'aria-label': 'Where you pay from' });
-      [['CA', 'Canada', '$19.99 CAD'], ['US', 'Other countries', '$19.99 USD']].forEach(([id, name, price]) => {
-        const b = h('button', { type: 'button', class: 'g-btn', 'aria-pressed': String(country === id) }, h('b', null, name), h('small', null, price + ' / month'));
+      [['CA', 'Canada', 'CAD'], ['US', 'Other countries', 'USD']].forEach(([id, name, price]) => {
+        const b = h('button', { type: 'button', class: 'g-btn', 'aria-pressed': String(country === id) }, h('b', null, name), h('small', null, price));
         b.onclick = () => {
           country = id;
           billingSetCountry(id);
@@ -5201,18 +5317,19 @@ const Screens = {
       const showErr = (text) => { err.hidden = !text; err.textContent = text || ''; };
 
       if (signedIn) {
-        const start = h('button', { class: 'g-btn primary', type: 'button' }, alreadySubscribed ? 'Subscribe again' : 'Start free trial');
+        const start = h('button', { class: 'g-btn primary', type: 'button' }, plan === 'lifetime' ? 'Get lifetime' : (alreadySubscribed ? 'Subscribe again' : 'Start free trial'));
         start.onclick = async () => {
           showErr('');
           start.disabled = true;
-          try { await Billing.openCheckout(); }
+          try { await Billing.openCheckout(plan); }
           catch (e) { showErr(e.message); start.disabled = false; }
         };
         paintPitch(true);
         card.append(
-          h('h2', null, alreadySubscribed ? 'Subscribe' : 'Start the free trial'),
+          h('h2', null, plan === 'lifetime' ? 'Lifetime' : (alreadySubscribed ? 'Subscribe' : 'Start the free trial')),
           h('p', { class: 'sub' }, gate.user.email),
           billingStatusLine(row) ? h('p', { class: 'g-note' }, billingStatusLine(row)) : null,
+          h('div', { class: 'g-field' }, h('span', null, 'Plan'), plans),
           h('div', { class: 'g-field' }, h('span', null, 'Billed in'), picker),
           fine,
           start,
@@ -5243,6 +5360,7 @@ const Screens = {
       const form = h('form', { novalidate: true },
         h('h2', null, title),
         h('p', { class: 'sub' }, 'For a parent. Lessons stay on this device.'),
+        mode === 'signup' ? h('div', { class: 'g-field' }, h('span', null, 'Plan'), plans) : null,
         h('div', { class: 'g-field' }, h('span', null, 'Billed in'), picker),
         fine,
         h('label', { class: 'g-field' }, h('span', null, 'Email'), email),
@@ -5404,6 +5522,9 @@ async function render() {
       } else if (View.plea && FreePlay.blocked()) {
         Screens.plea(app);
         return;
+      } else if (route === 'start') {
+        Screens.tasteStart(app);
+        return;
       } else if (route === 'letters' || route === 'learn') {
         Screens.premiumTeaser(app, route);
         return;
@@ -5413,7 +5534,7 @@ async function render() {
         // grown-up setup form, and don't redirect, or a reload loops.
         if (!Kids.all().length) { Screens.tasteStart(app); return; }
       } else if (!Kids.all().length) {
-        Screens.tasteStart(app);
+        Screens.landing(app);
         return;
       } else if (!FreePlay.blocked()) {
         Screens.tasteResume(app);

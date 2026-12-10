@@ -4,6 +4,25 @@
 
 export const TRIAL_DAYS = 30;
 
+/* New Checkout prices. USD, with a CAD currency option at the same number.
+   The old 19.99 price stays valid for people already subscribed. New checkout does not offer it. */
+export const CHECKOUT_PRICES = {
+  month: 'price_1Ul3CpDWDXVUBixjLTEnxq7M',
+  year: 'price_1Ul3CsDWDXVUBixjfzj56cUv',
+  lifetime: 'price_1Ul3CtDWDXVUBixjcwgEKEbs',
+};
+export const LEGACY_PRICE_ID = 'price_1UkvbHDWDXVUBixjqznikshY';
+
+export function priceForPlan(plan) {
+  const id = CHECKOUT_PRICES[plan];
+  if (!id) throw Object.assign(new Error('Choose monthly, yearly, or lifetime.'), { status: 400 });
+  return id;
+}
+
+export function isLifetimeRow(row) {
+  return !!(row && row.status === 'active' && row.price_id === CHECKOUT_PRICES.lifetime && !row.stripe_subscription_id);
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function isUuid(value) {
@@ -67,21 +86,23 @@ export function checkoutReturnUrls(returnUrl) {
   return { success: success.toString(), cancel: cancel.toString() };
 }
 
-export function buildCheckoutFields({ priceId, customerId, userId, currency, successUrl, cancelUrl, trial }) {
+export function buildCheckoutFields({ priceId, customerId, userId, currency, successUrl, cancelUrl, trial, lifetime }) {
   const fields = {
-    mode: 'subscription',
+    mode: lifetime ? 'payment' : 'subscription',
     customer: customerId,
     client_reference_id: userId,
     'line_items[0][price]': priceId,
     'line_items[0][quantity]': '1',
     currency,
-    payment_method_collection: 'always',
     success_url: successUrl,
     cancel_url: cancelUrl,
     'metadata[supabase_user_id]': userId,
-    'subscription_data[metadata][supabase_user_id]': userId,
+    'metadata[price_id]': priceId,
     'adaptive_pricing[enabled]': 'false',
   };
+  if (lifetime) return fields;
+  fields.payment_method_collection = 'always';
+  fields['subscription_data[metadata][supabase_user_id]'] = userId;
   if (trial) {
     fields['subscription_data[trial_period_days]'] = String(TRIAL_DAYS);
     fields['subscription_data[trial_settings][end_behavior][missing_payment_method]'] = 'cancel';
@@ -126,6 +147,33 @@ export function applySubscriptionEvent({ existing, event }) {
   if (prev && created && created < prev) return { action: 'ignore', reason: 'stale' };
 
   const obj = event.data.object;
+  if (existing && isLifetimeRow(existing) && String(event.type || '').indexOf('customer.subscription.') === 0) {
+    return { action: 'ignore', reason: 'lifetime' };
+  }
+  if (event.type === 'checkout.session.completed' && obj.mode === 'payment') {
+    const userId = userIdFromStripe(obj) || (existing && isUuid(existing.user_id) ? existing.user_id : null);
+    const customerId = idOf(obj.customer);
+    const priceId = obj.metadata && obj.metadata.price_id;
+    if (!userId || !customerId) return { action: 'ignore', reason: 'missing_ids' };
+    if (priceId !== CHECKOUT_PRICES.lifetime) return { action: 'ignore', reason: 'not_lifetime' };
+    if (obj.payment_status && obj.payment_status !== 'paid') return { action: 'ignore', reason: 'unpaid' };
+    return {
+      action: 'upsert',
+      userId,
+      preserveStatus: false,
+      patch: {
+        stripe_customer_id: customerId,
+        stripe_subscription_id: null,
+        status: 'active',
+        price_id: CHECKOUT_PRICES.lifetime,
+        currency: obj.currency ? String(obj.currency).toLowerCase() : null,
+        current_period_end: null,
+        trial_end: null,
+        cancel_at_period_end: false,
+        last_event_created: created,
+      },
+    };
+  }
   if (event.type === 'checkout.session.completed') {
     if (obj.mode && obj.mode !== 'subscription') return { action: 'ignore', reason: 'not_subscription' };
     const userId = userIdFromStripe(obj) || (existing && isUuid(existing.user_id) ? existing.user_id : null);
