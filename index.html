@@ -385,6 +385,7 @@ table.g-table{width:100%;border-collapse:collapse;font-size:14px}
 .plan-choice small{font-weight:400;color:var(--g-ink-2)}
 .auth-switch{background:none;border:0;padding:0;color:var(--c-kid);font-weight:700}
 .ask-grown{min-height:62vh;justify-content:center}
+.name-input{font-family:var(--f-display);font-weight:800;font-size:32px;text-align:center;padding:16px 18px}
 .steps-list{margin:0;padding-left:20px}
 .steps-list li{margin:6px 0}
 code{background:#EEF1F5;border-radius:6px;padding:1px 6px;font-size:14px}
@@ -2019,8 +2020,19 @@ const Lesson = {
     const stampWrap = h('div', { class: 'stamp-wrap', html: STAMP_100 });
     const buttons = h('div', { class: 'row' });
     const done = (hash) => { Speech.cancel(); ov.remove(); this.s = null; go(hash); };
-    if (WORD_PAGE[word.w]) buttons.append(h('button', { class: 'btn grape', html: `${icon('palette', 26)}<span>Colour the ${word.w}</span>`, onclick: () => done('#/paint/' + WORD_PAGE[word.w]) }));
-    buttons.append(h('button', { class: 'btn sun', html: `${icon('home', 26)}<span>Home</span>`, onclick: () => done('#/kid') }));
+    const freeDone = !s.practice && tasteLocked() && tasteDone();
+    if (freeDone) {
+      buttons.append(h('button', { class: 'btn sun big', type: 'button', onclick: async () => {
+        Speech.cancel();
+        ov.remove();
+        this.s = null;
+        if (await parentGate()) View.showAccount = true;
+        go('#/');
+      } }, 'Keep going'));
+    } else {
+      if (WORD_PAGE[word.w]) buttons.append(h('button', { class: 'btn grape', html: `${icon('palette', 26)}<span>Colour the ${word.w}</span>`, onclick: () => done('#/paint/' + WORD_PAGE[word.w]) }));
+      buttons.append(h('button', { class: 'btn sun', html: `${icon('home', 26)}<span>Home</span>`, onclick: () => done('#/kid') }));
+    }
     const parts = [canvas, h('h1', { class: 'big-title' }, 'Great job!'), stampWrap, starRow];
     if (sticker) {
       parts.push(h('div', { class: 'sticker-reveal' },
@@ -3904,9 +3916,10 @@ function sampleReport() {
 /* ---- 14b-billing.js ---- */
 /* ---------- accounts and subscription ----------
    Empty KWORDS_CONFIG: this whole block stays idle and lessons work offline.
-   With Supabase filled in: a parent signs in, and lessons open only while the
-   Stripe subscription is trialing or active. Same rules as
-   supabase/functions/_shared/billing.mjs (billingIsEntitled, billingNormalizeCurrency). */
+   With Supabase filled in, a new child still plays the first full lesson
+   (Level 1) before any account. After that celebration, a subscription is
+   required. Active and trialing accounts skip the gate. Same entitlement
+   rules as supabase/functions/_shared/billing.mjs. */
 function billingIsEntitled(row, now) {
   if (!row || (row.status !== 'active' && row.status !== 'trialing')) return false;
   const endRaw = row.current_period_end || row.trial_end || null;
@@ -4288,6 +4301,25 @@ function modal({ title, text, big, buttons = [{ label: 'OK', cls: 'sun', value: 
   });
 }
 
+function tasteChild() {
+  return Kids.active() || Kids.all()[0] || null;
+}
+function tasteDone() {
+  const kid = tasteChild();
+  return !!(kid && Stats.learnedWords(kid).length);
+}
+function tasteLocked() {
+  if (!Billing.gatesApp()) return false;
+  const user = Auth.user();
+  const row = Billing.row || (user && Billing.readCache(user.id));
+  return !billingIsEntitled(row);
+}
+function startFreeLesson(kid) {
+  Kids.setActive(kid.id);
+  const word = WORDS[levelStart(kid.level || 1)] || WORDS[0];
+  Lesson.begin(kid, word);
+}
+
 const Screens = {
   welcome(root) {
     const scr = h('div', { class: 'screen kid' });
@@ -4300,6 +4332,67 @@ const Screens = {
         kidForm(null, { submitLabel: 'Start learning', onDone: () => go('#/kid') })),
       h('button', { class: 'grown-link', html: `${icon('lock', 18)}<span>Restore a backup or open settings</span>`, onclick: async () => { if (await parentGate()) go('#/grown/settings'); } }));
     scr.append(col);
+    root.append(scr);
+  },
+  tasteStart(root) {
+    const scr = h('div', { class: 'screen kid' });
+    const name = h('input', { class: 'input name-input', maxlength: 24, placeholder: 'First name', 'aria-label': 'Child’s first name', autocomplete: 'given-name' });
+    const err = h('p', { class: 'center', role: 'status', style: { color: 'var(--stamp)', fontWeight: '700', margin: '0' } });
+    const play = h('button', { class: 'btn sun big block', type: 'button' }, 'Let’s play');
+    play.onclick = () => {
+      const n = name.value.trim();
+      if (!n) { err.textContent = 'Type a first name to start.'; name.focus(); return; }
+      const kid = Kids.add({ name: n, age: 4, avatar: AVATARS[0][0], level: 1 });
+      startFreeLesson(kid);
+    };
+    const form = h('form', { novalidate: true, onsubmit: (e) => { e.preventDefault(); play.click(); } },
+      h('label', { class: 'field' }, h('span', { class: 'sr-only' }, 'First name'), name),
+      err,
+      play);
+    scr.append(h('div', { class: 'col' },
+      h('div', { html: logoSVG(66), style: { marginTop: '12px' } }),
+      h('h1', { class: 'kid-title' }, 'What’s your name?'),
+      h('div', { class: 'sheet-card' }, form),
+      h('button', { class: 'grown-link', type: 'button', html: `${icon('lock', 18)}<span>Grown-ups? Sign in</span>`, onclick: async () => {
+        if (!(await parentGate())) return;
+        View.accountMode = 'signin';
+        View.showAccount = true;
+        go('#/');
+      } })));
+    root.append(scr);
+    setTimeout(() => name.focus(), 50);
+  },
+  tasteResume(root) {
+    const kid = tasteChild();
+    if (!kid) { this.tasteStart(root); return; }
+    const scr = h('div', { class: 'screen kid' });
+    scr.append(h('div', { class: 'col' },
+      h('div', { html: logoSVG(58), style: { marginTop: '8px' } }),
+      h('div', { class: 'avatar emoji', style: { background: avatarColor(kid.avatar), margin: '0 auto' } }, kid.avatar),
+      h('h1', { class: 'kid-title' }, `Hi, ${kid.name}!`),
+      h('p', { class: 'center', style: { color: 'var(--ink-2)', fontWeight: '700', margin: '0' } }, 'Your word is waiting.'),
+      h('button', { class: 'btn sun big', type: 'button', onclick: () => startFreeLesson(kid) }, 'Let’s play'),
+      h('button', { class: 'grown-link', type: 'button', html: `${icon('lock', 18)}<span>Grown-ups? Sign in</span>`, onclick: async () => {
+        if (!(await parentGate())) return;
+        View.accountMode = 'signin';
+        View.showAccount = true;
+        go('#/');
+      } })));
+    root.append(scr);
+  },
+  tasteHello(root) {
+    const kid = tasteChild();
+    const name = kid ? kid.name : 'friend';
+    const scr = h('div', { class: 'screen kid' });
+    scr.append(h('div', { class: 'col' },
+      h('div', { html: logoSVG(58), style: { marginTop: '8px' } }),
+      kid ? h('div', { class: 'avatar emoji', style: { background: avatarColor(kid.avatar), margin: '0 auto' } }, kid.avatar) : null,
+      h('h1', { class: 'kid-title' }, `Hi, ${name}!`),
+      h('p', { class: 'center', style: { color: 'var(--ink-2)', fontWeight: '700', margin: '0' } }, 'You finished Level 1.'),
+      h('button', { class: 'btn sun big', type: 'button', onclick: async () => {
+        if (await parentGate()) View.showAccount = true;
+        go('#/');
+      } }, 'Keep going')));
     root.append(scr);
   },
   picker(root) {
@@ -4463,7 +4556,11 @@ const Screens = {
       return;
     }
 
-    let mode = 'signup';
+    let mode = View.accountMode === 'signin' || View.accountMode === 'magic' ? View.accountMode : 'signup';
+    View.accountMode = null;
+    const finishedKid = tasteDone() ? tasteChild() : null;
+    const finishedLine = finishedKid ? `${finishedKid.name} finished Level 1!` : '';
+    const finishedSub = 'Create a free 30-day trial to keep going.';
     const card = h('section', { class: 'g-card' });
     wrap.append(card);
     const draw = () => {
@@ -4501,8 +4598,8 @@ const Screens = {
           catch (e) { showErr(e.message); start.disabled = false; }
         };
         card.append(
-          h('h2', null, alreadySubscribed ? 'Subscribe' : 'Start the free trial'),
-          h('p', { class: 'sub' }, gate.user.email),
+          h('h2', null, finishedLine || (alreadySubscribed ? 'Subscribe' : 'Start the free trial')),
+          h('p', { class: 'sub' }, finishedLine ? finishedSub : gate.user.email),
           billingStatusLine(row) ? h('p', { class: 'g-note' }, billingStatusLine(row)) : null,
           h('div', { class: 'g-field' }, h('span', null, 'Billed in'), picker),
           fine,
@@ -4522,7 +4619,7 @@ const Screens = {
         return;
       }
 
-      const title = mode === 'magic' ? 'Email a sign-in link' : (mode === 'signin' ? 'Sign in' : 'Create an account');
+      const title = finishedLine || (mode === 'magic' ? 'Email a sign-in link' : (mode === 'signin' ? 'Sign in' : 'Create an account'));
       const email = h('input', { class: 'g-input', type: 'email', autocomplete: 'email', required: true, maxlength: 200, placeholder: 'you@example.com', 'aria-label': 'Email' });
       const password = mode === 'magic' ? null : h('input', {
         class: 'g-input', type: 'password', autocomplete: mode === 'signin' ? 'current-password' : 'new-password',
@@ -4531,7 +4628,7 @@ const Screens = {
       const submit = h('button', { class: 'g-btn primary', type: 'submit' }, mode === 'magic' ? 'Send link' : (mode === 'signin' ? 'Sign in' : 'Create account'));
       const form = h('form', { novalidate: true },
         h('h2', null, title),
-        h('p', { class: 'sub' }, 'For a parent. Lessons stay on this device.'),
+        h('p', { class: 'sub' }, finishedLine ? finishedSub : 'For a parent. Lessons stay on this device.'),
         h('div', { class: 'g-field' }, h('span', null, 'Billed in'), picker),
         fine,
         h('label', { class: 'g-field' }, h('span', null, 'Email'), email),
@@ -4590,7 +4687,7 @@ const Screens = {
 
 /* ---- 16-main.js ---- */
 /* ---------- routing & start-up ---------- */
-const View = { cleanup: null, gateUntil: 0 };
+const View = { cleanup: null, gateUntil: 0, showAccount: false, accountMode: null };
 let renderGen = 0;
 
 function go(hash, replace) {
@@ -4625,7 +4722,7 @@ async function render() {
       if (gen !== renderGen) return;
       Screens.account(app, gate);
     };
-    if (billingIsEntitled(known)) {
+    if (billingIsEntitled(known) && !View.showAccount) {
       // Lessons stay on screen while a refresh checks the subscription.
       Billing.gateState().then((gate) => {
         if (gen !== renderGen || gate.entitled) return;
@@ -4638,7 +4735,27 @@ async function render() {
       catch (e) { gate = { phase: 'offline', entitled: false, user: knownUser, row: null, notice: 'Kwords couldn’t check the subscription. Check the connection and try again.' }; }
       if (gen !== renderGen) return;
       app.textContent = '';
-      if (!gate.entitled) { await openGate(gate); return; }
+      const flag = new URLSearchParams(location.search).get('checkout');
+      if (gate.entitled) {
+        View.showAccount = false;
+      } else if (View.showAccount || gate.phase === 'confirming' || flag || (tasteDone() && gate.user)) {
+        // A signed-in parent who has finished the free lesson stays on the trial screen.
+        // Clearing the flag lets a sign-in before the lesson return to play.
+        View.showAccount = false;
+        await openGate(gate);
+        return;
+      } else if (route === 'lesson' && !tasteDone()) {
+        // The free lesson uses the real listen, trace, find and build steps.
+      } else if (!Kids.all().length) {
+        Screens.tasteStart(app);
+        return;
+      } else if (!tasteDone()) {
+        Screens.tasteResume(app);
+        return;
+      } else {
+        Screens.tasteHello(app);
+        return;
+      }
     }
   }
   if (gen !== renderGen) return;
