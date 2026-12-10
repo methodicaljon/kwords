@@ -1,6 +1,6 @@
 # Kwords
 
-Kwords is a single-file word-of-the-day web app for ages 3 and 4. A child listens, traces, finds the picture, builds the word, then colours. Words and sentences use a recorded voice in `audio/`. Letter names and the three-beat sound hints use a second, clearer voice. A wrong letter plays that sound three times.
+Kwords is a single-file word-of-the-day web app for ages 3 and 4. A child listens, traces, finds the picture, builds the word, then colours. Everything is spoken by one recorded voice in `audio/`. The first page of a word plays one clip of the whole spelling, such as "C, A, T, cat". A wrong letter plays that letter's sound three times.
 
 Open `index.html` in a browser. There is no build step.
 
