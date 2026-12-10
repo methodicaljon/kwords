@@ -173,11 +173,6 @@ h1.kid-title{font-family:var(--f-display);font-weight:800;font-size:clamp(28px,7
 .prompt{font-family:var(--f-display);font-weight:800;font-size:clamp(22px,5.4vw,30px);text-align:center;display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px}
 .prompt b{font-family:var(--f-body);font-weight:700;font-size:1.15em;color:var(--ink)}
 .lesson-bar{display:flex;align-items:flex-end;gap:12px;width:100%;max-width:760px;margin:12px auto 0}
-.voice-btn{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;font-family:var(--f-display);font-weight:700;font-size:15px;color:var(--ink)}
-.voice-btn .face{width:62px;height:62px;border-radius:50%;border:3px solid var(--ink);box-shadow:var(--lift-sm);display:grid;place-items:center;overflow:hidden;transition:transform .07s, box-shadow .07s}
-.voice-btn:active .face{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
-.voice-btn.guy .face{background:#9ED0F5} .voice-btn.girl .face{background:#FFC4DE}
-.voice-btn.speaking .face{outline:4px solid var(--sun);outline-offset:2px}
 .listen-pic{font-size:clamp(120px,34vh,220px)}
 .listen-word{width:100%;max-width:640px}
 .trace-wrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:8px}
@@ -209,6 +204,8 @@ h1.kid-title{font-family:var(--f-display);font-weight:800;font-size:clamp(28px,7
 .letter-tile:nth-child(3n+2){background:#9ED0F5} .letter-tile:nth-child(3n){background:#B9EBC9}
 .letter-tile:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
 .letter-tile.used{opacity:0;pointer-events:none}
+.letter-tile.hint{outline:4px solid #2EAD5B;outline-offset:3px;animation:tilehint .4s ease-in-out 2}
+@keyframes tilehint{0%,100%{transform:rotate(0)}30%{transform:rotate(-8deg) scale(1.08)}70%{transform:rotate(8deg) scale(1.08)}}
 
 /* ---------- celebrate ---------- */
 .celebrate{position:fixed;inset:0;z-index:50;background:rgba(207,234,251,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -435,8 +432,6 @@ code{background:#EEF1F5;border-radius:6px;padding:1px 6px;font-size:14px}
   .lesson-bar{grid-column:2;grid-row:2;flex-direction:column;align-items:center;justify-content:flex-start;margin:0;width:auto;gap:8px}
   .lesson-bar .spacer{flex:1}
   .lesson-bar .btn.big{min-height:58px;padding:8px 18px}
-  .voice-btn .face{width:50px;height:50px}
-  .voice-btn .face svg{width:44px;height:44px}
   .sheet{padding:8px 12px;border-radius:22px}
   .prompt{font-size:20px;min-height:0}
   .trace-wrap{flex-direction:row;position:relative}
@@ -941,105 +936,165 @@ const Stats = {
 };
 
 /* ---- 04-speech.js ---- */
-/* ---------- spoken words: a guy voice and a girl voice ----------
-   Uses the device's built-in speech voices (works offline, no audio files to host).
-   Browsers don't label voices by gender, so known voice names are matched first;
-   if a device only has one English voice, the guy/girl difference comes from pitch.
-   Grown-ups can pick exact voices and tune pitch in Settings. */
+/* ---------- recorded voice ----------
+   One voice, en-US-AnaNeural, saved under audio/ and listed in audio/manifest.json.
+   Clips play in order on a single audio element. A child's name is never spoken
+   and never sent to the fallback voice. If a clip is missing, the device voice
+   says that line and it is logged. */
 const Speech = (() => {
   const synth = window.speechSynthesis || null;
-  let voices = [];
-  let current = null;
-  const FEMALE = /female|zira|aria|jenny|samantha|karen|moira|tessa|fiona|victoria|susan|hazel|libby|sonia|natasha|emma|\bava\b|allison|serena|\bkate\b|kathy|nicky|joanna|salli|kimberly|\bivy\b|olivia|\bamy\b|michelle|\bana\b|catherine|clara|heera|neerja|linda|heather|martha|princess|nora|\bzoe\b|ellie|isla|ashley|\bcora\b|elizabeth|\bjane\b|nancy|\bsara\b|google us english|\b(sfg|iob|iog|tpc|tpf|gba|gbc|fis|auc|aua|ahp|ene)\b/i;
-  const MALE = /\bmale\b|david|\bmark\b|\bguy\b|daniel|\balex\b|\bfred\b|aaron|arthur|gordon|rishi|\btom\b|oliver|james|george|ryan|christopher|\beric\b|roger|steffan|brian|andrew|liam|william|thomas|connor|\bevan\b|nathan|\breed\b|ralph|junior|\blee\b|davis|jason|\btony\b|brandon|\bkai\b|\bluke\b|\b(iom|iol|tpd|rjs|gbd|aud|end)\b/i;
-  const NOVELTY = /bad news|bahh|bells|boing|bubbles|cellos|wobble|good news|jester|organ|superstar|trinoids|whisper|zarvox|deranged|hysterical|albert|grandma|grandpa|rocko|shelley|flo\b|eddy|reed|sandy/i;
+  const audio = new Audio();
+  const unlocker = new Audio();
+  audio.preload = 'auto';
+  unlocker.preload = 'auto';
+  let map = null;
+  let queue = [];
+  let draining = false;
+  let gen = 0;
+  const misses = [];
+  const ready = fetch('audio/manifest.json').then((r) => r.json()).then((m) => { map = m || {}; }).catch(() => { map = {}; });
 
-  function load() {
-    if (!synth) return;
-    voices = synth.getVoices() || [];
-  }
-  if (synth) {
-    load();
-    if ('onvoiceschanged' in synth) synth.addEventListener('voiceschanged', load);
-    setTimeout(load, 400); setTimeout(load, 1500);
-  }
-  const english = () => voices.filter((v) => /^en([-_]|$)/i.test(v.lang || '') && !NOVELTY.test(v.name || ''));
-  function classify(v) {
-    const n = `${v.name} ${v.voiceURI}`;
-    if (FEMALE.test(n)) return 'female';
-    if (MALE.test(n)) return 'male';
-    return 'unknown';
-  }
-  function rank(a, b) { return score(b) - score(a); }
-  function score(v) {
-    let s = 0;
-    const n = v.name || '';
-    if (/natural|neural|online|enhanced|premium|siri/i.test(n)) s += 4;
-    if (/google/i.test(n)) s += 2;
-    const pref = (navigator.language || 'en-US').toLowerCase();
-    const lang = (v.lang || '').toLowerCase().replace('_', '-');
-    if (lang === pref) s += 3; else if (lang === 'en-us' || lang === 'en-ca') s += 2; else if (lang === 'en-gb') s += 1;
-    if (v.localService) s += 1;
-    if (v.default) s += 1;
+  /* Names stay on screen. These two lines are the only cheers that used to include one. */
+  function unnamed(text) {
+    const s = String(text || '');
+    if (/^Great job, .+!$/.test(s)) return 'Great job, superstar!';
+    if (/^Hi, .+!$/.test(s)) return 'Hi, superstar!';
     return s;
   }
-  function pick(gender) {
-    const st = Store.d.settings;
-    const wanted = gender === 'guy' ? st.voiceGuy : st.voiceGirl;
-    const tune = gender === 'guy' ? (st.pitchGuy || 1) : (st.pitchGirl || 1);
-    let voice = wanted ? voices.find((v) => v.voiceURI === wanted) : null;
-    if (voice) return { voice, pitch: clamp(tune, 0.1, 2), shifted: false };
-    const en = english();
-    const matches = en.filter((v) => classify(v) === (gender === 'guy' ? 'male' : 'female')).sort(rank);
-    if (matches.length) return { voice: matches[0], pitch: clamp((gender === 'guy' ? 0.95 : 1.08) * tune, 0.1, 2), shifted: false };
-    voice = en.sort(rank)[0] || null;
-    return { voice, pitch: clamp((gender === 'guy' ? 0.62 : 1.32) * tune, 0.1, 2), shifted: true };
+  function volume() {
+    const st = Store.d && Store.d.settings;
+    return clamp(st && st.volume != null ? st.volume : 0.8, 0, 1);
+  }
+  function playback(opts) {
+    const st = Store.d && Store.d.settings;
+    const setting = ((st && st.rate) || 0.9) / 0.9;
+    return clamp(setting * (opts.rate || 1), 0.5, 1.6);
+  }
+  function stopElement(el) {
+    try { el.pause(); } catch (e) { /* not playing */ }
   }
   function cancel() {
-    if (synth && (synth.speaking || synth.pending)) synth.cancel();
+    gen += 1;
+    stopElement(audio);
+    if (synth && (synth.speaking || synth.pending)) {
+      try { synth.cancel(); } catch (e) { /* ignore */ }
+    }
+    const leftover = queue;
+    queue = [];
+    leftover.forEach((item) => item.resolve());
   }
-  /* Resolves when finished (or after a safety timeout, since some Android builds never fire onend). */
-  function speak(text, opts = {}) {
+  function synthSpeak(line, opts, myGen) {
     return new Promise((resolve) => {
-      if (!synth || !text) { resolve(); return; }
-      if (opts.interrupt !== false) cancel();
-      const st = Store.d.settings;
-      const gender = opts.gender || st.narrator || 'girl';
-      const p = pick(gender);
-      const u = new SpeechSynthesisUtterance(text);
-      if (p.voice) { u.voice = p.voice; u.lang = p.voice.lang; } else { u.lang = navigator.language || 'en-US'; }
-      u.pitch = clamp(p.pitch * (opts.pitch || 1), 0.1, 2);
-      u.rate = clamp((opts.rate || 1) * (st.rate || 0.9), 0.5, 1.6);
-      u.volume = clamp(st.volume == null ? 0.8 : st.volume, 0, 1);
+      if (!synth || myGen !== gen) { resolve(); return; }
+      const u = new SpeechSynthesisUtterance(line);
+      u.lang = 'en-US';
+      u.pitch = 1;
+      u.rate = playback(opts);
+      u.volume = volume();
       let done = false;
-      const finish = () => { if (done) return; done = true; clearTimeout(timer); if (opts.onend) opts.onend(); resolve(); };
-      u.onend = finish; u.onerror = finish;
-      const timer = setTimeout(finish, 1400 + (text.length * 110) / u.rate);
-      current = u; // keep a reference so the utterance isn't garbage-collected mid-sentence
+      const finish = () => { if (done) return; done = true; clearTimeout(timer); resolve(); };
+      u.onend = finish;
+      u.onerror = finish;
+      const timer = setTimeout(finish, 1600 + line.length * 90);
       try { synth.speak(u); } catch (e) { finish(); }
     });
   }
-  /* first tap unlocks speech on iOS */
-  function unlock() {
-    if (!synth || unlock.done) return;
-    unlock.done = true;
-    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } catch (e) { /* ignore */ }
+  function playClip(line, opts, myGen) {
+    return new Promise((resolve) => {
+      if (myGen !== gen) { resolve(); return; }
+      const file = map && map[line];
+      if (!file) {
+        if (!misses.includes(line)) {
+          misses.push(line);
+          console.warn('[kwords] missing voice clip:', line);
+        }
+        synthSpeak(line, opts, myGen).then(resolve);
+        return;
+      }
+      const el = audio;
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        clearInterval(watch);
+        clearTimeout(timer);
+        el.onended = null;
+        el.onerror = null;
+        resolve();
+      };
+      const watch = setInterval(() => { if (myGen !== gen) finish(); }, 40);
+      const timer = setTimeout(finish, 15000);
+      el.onended = finish;
+      el.onerror = () => {
+        if (myGen !== gen) { finish(); return; }
+        if (!misses.includes(line)) {
+          misses.push(line);
+          console.warn('[kwords] voice clip failed:', line);
+        }
+        finish();
+      };
+      el.volume = volume();
+      el.src = 'audio/' + file;
+      try { el.playbackRate = playback(opts); } catch (e) { /* applied again after play */ }
+      const started = el.play();
+      if (started && started.then) {
+        started.then(() => { try { el.playbackRate = playback(opts); } catch (e) { /* ignore */ } }).catch((err) => {
+          if (myGen !== gen) { finish(); return; }
+          console.warn('[kwords] voice clip failed:', line, err && err.message);
+          finish();
+        });
+      }
+    });
   }
-  async function spell(word, { gender, onLetter } = {}) {
+  async function drain() {
+    if (draining) return;
+    draining = true;
+    try {
+      await ready;
+      while (queue.length) {
+        const item = queue.shift();
+        if (item.gen !== gen) { item.resolve(); continue; }
+        await playClip(item.line, item.opts, item.gen);
+        item.resolve();
+      }
+    } finally {
+      draining = false;
+      if (queue.length) drain();
+    }
+  }
+  function speak(text, opts = {}) {
+    const line = unnamed(text);
+    if (!line) return Promise.resolve();
+    if (opts.interrupt !== false) cancel();
+    const myGen = gen;
+    return new Promise((resolve) => {
+      queue.push({ line, opts, resolve, gen: myGen });
+      drain();
+    });
+  }
+  /* First tap unlocks audio on iOS. A second, silent element so it does not cut off a clip. */
+  function unlock() {
+    if (unlock.done) return;
+    unlock.done = true;
+    ready.then(() => {
+      const file = map && (map['Yes!'] || map.cat);
+      if (!file) return;
+      unlocker.volume = 0.001;
+      unlocker.src = 'audio/' + file;
+      const started = unlocker.play();
+      if (started && started.then) started.then(() => { unlocker.pause(); unlocker.currentTime = 0; }).catch(() => {});
+    });
+  }
+  async function spell(word, { onLetter } = {}) {
     for (let i = 0; i < word.length; i++) {
       if (onLetter) onLetter(i);
-      await speak(letterSay(word[i]), { gender, rate: 0.9 });
+      await speak(letterSay(word[i]), { rate: 0.9, interrupt: false });
       await sleep(90);
     }
     if (onLetter) onLetter(-1);
-    await speak(word, { gender, rate: 0.85 });
+    await speak(word, { rate: 0.85, interrupt: false });
   }
-  return {
-    speak, spell, cancel, unlock, pick, classify,
-    available: () => !!synth,
-    list: () => english().slice().sort((a, b) => a.name.localeCompare(b.name)),
-    reload: load,
-  };
+  return { speak, spell, cancel, unlock, misses: () => misses.slice() };
 })();
 
 /* ---- 05-sound.js ---- */
@@ -1706,6 +1761,17 @@ const STAMP_100 = `<svg class="stamp100" viewBox="0 0 120 120" aria-label="100">
 const STAR_SVG = (on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17l-5.6 3 1.1-6.3L2.9 9.3l6.3-.9z" fill="${on ? '#FFC43D' : '#E6EEF7'}" stroke="#26315C" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
 const CRAYONS = ['#26315C', '#E8434F', '#2E9E5B', '#7B4FE0'];
 
+/* Phonics hint for a wrong letter: three beats of the short sound, checked with speech-to-text.
+   Hard c and g use kah/gah ("cuh"/"guh" were read back as the letter names). */
+const PHONICS = {
+  a: 'ah... ah... ah...', e: 'eh! eh! eh!', i: 'iff... iff... iff...', o: 'aw... aw... aw...', u: 'uhh... uhh... uhh...',
+  b: 'buh... buh... buh...', c: 'kah... kah... kah...', d: 'duh... duh... duh...', f: 'fuh... fuh... fuh...', g: 'gah... gah... gah...',
+  h: 'huh... huh... huh...', j: 'juh... juh... juh...', k: 'kah... kah... kah...', l: 'lah... lah... lah...', m: 'muh... muh... muh...',
+  n: 'nuh... nuh... nuh...', p: 'pah... pah... pah...', q: 'kwuh... kwuh... kwuh...', r: 'ruh... ruh... ruh...', s: 'sss... sss... sss...',
+  t: 'tuh... tuh... tuh...', v: 'vuh... vuh... vuh...', w: 'wuh... wuh... wuh...', x: 'ks... ks... ks...', y: 'yuh... yuh... yuh...',
+  z: 'zzz... zzz... zzz...',
+};
+
 const Lesson = {
   s: null,
   begin(kid, word, { practice = false } = {}) {
@@ -1723,21 +1789,14 @@ const Lesson = {
     this.dots = h('div', { class: 'steps', 'aria-hidden': 'true' }, s.steps.map(() => h('i')));
     const replay = h('button', { class: 'icon-btn sm', 'aria-label': 'Say it again', html: icon('speaker', 24), onclick: () => this.say && this.say() });
     this.body = h('main', { class: 'lesson-body' });
-    const voice = (g) => h('button', { class: `voice-btn ${g}`, 'aria-label': `Hear ${s.word.w} in the ${g} voice`,
-      onclick: (e) => this.hear(g, e.currentTarget) }, h('span', { class: 'face', html: g === 'guy' ? FACE_GUY : FACE_GIRL }), g === 'guy' ? 'Guy' : 'Girl');
     this.nextBtn = h('button', { class: 'btn leaf big', 'aria-label': 'Next', html: icon('next', 34), disabled: true, onclick: () => this.next() });
     root.append(this.root);
     this.root.append(
       h('div', { class: 'lesson-top' }, closeBtn, this.dots, replay),
       this.body,
-      h('div', { class: 'lesson-bar' }, voice('guy'), voice('girl'), h('div', { class: 'spacer' }), this.nextBtn),
+      h('div', { class: 'lesson-bar' }, h('div', { class: 'spacer' }), this.nextBtn),
     );
     this.showStep();
-  },
-  async hear(gender, btn) {
-    btn.classList.add('speaking');
-    await Speech.speak(this.s.word.w, { gender, rate: 0.85 });
-    btn.classList.remove('speaking');
   },
   confirmQuit() {
     Speech.cancel();
@@ -1918,7 +1977,8 @@ const Lesson = {
             wrongTaps++;
             card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
             Sound.boing();
-            await Speech.speak(`That's a ${c.w}. Find the ${target.w}!`);
+            await Speech.speak(`That's a ${c.w}.`);
+            await Speech.speak(`Find the ${target.w}!`, { interrupt: false });
           }
         };
         grid.append(card);
@@ -1954,7 +2014,22 @@ const Lesson = {
   step_build(body) {
     const s = this.s, w = s.word.w;
     s.buildErrors = 0;
-    let pos = 0, alive = true;
+    let pos = 0, alive = true, hintToken = 0, missesHere = 0;
+    const stopHint = () => { hintToken += 1; Speech.cancel(); };
+    const wiggleCorrect = () => {
+      const tile = [...tiles.children].find((el) => el.textContent === w[pos] && !el.classList.contains('used'));
+      if (!tile) return;
+      tile.classList.remove('hint');
+      void tile.offsetWidth;
+      tile.classList.add('hint');
+      setTimeout(() => { if (tile.isConnected) tile.classList.remove('hint'); }, 900);
+    };
+    const phonicsHint = () => {
+      const line = PHONICS[w[pos]];
+      if (!line) return;
+      stopHint();
+      Speech.speak(line, { interrupt: true });
+    };
     const sheet = h('section', { class: 'sheet', 'aria-label': 'Build the word' });
     const slots = h('div', { class: 'slots' });
     [...w].forEach((_, i) => slots.append(h('div', { class: 'slot' + (i === 0 ? ' next' : '') })));
@@ -1966,6 +2041,8 @@ const Lesson = {
       t.onclick = async () => {
         if (!alive || t.classList.contains('used') || pos >= w.length) return;
         if (ch === w[pos]) {
+          stopHint();
+          missesHere = 0;
           t.classList.add('used');
           const slot = slots.children[pos];
           slot.textContent = ch; slot.classList.remove('next'); slot.classList.add('bounce');
@@ -1980,18 +2057,20 @@ const Lesson = {
           } else Speech.speak(letterSay(ch));
         } else {
           s.buildErrors++;
+          missesHere++;
           t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake');
           Sound.boing();
-          Speech.speak(`Not ${letterSay(ch)}. Find ${letterSay(w[pos])}.`);
+          if (missesHere === 2) wiggleCorrect();
+          phonicsHint();
         }
       };
       tiles.append(t);
     });
     sheet.append(h('div', { class: 'prompt' }, 'Build the word'), h('div', { class: 'emoji build-pic', 'aria-hidden': 'true' }, s.word.e), slots, tiles);
     body.append(sheet);
-    this.cleanup = () => { alive = false; };
+    this.cleanup = () => { alive = false; stopHint(); };
     this.say = () => Speech.speak(`Build the word ${w}. Tap the letters in order.`);
-    setTimeout(() => alive && this.say(), 250);
+    setTimeout(() => { if (alive && hintToken === 0 && pos === 0) this.say(); }, 250);
   },
 
   /* finish: record, cheer, sticker */
@@ -2045,7 +2124,7 @@ const Lesson = {
     this.root && (this.root.style.visibility = 'hidden');
     confetti(canvas);
     Sound.cheer();
-    setTimeout(() => Speech.speak(`Great job, ${kid.name}!`, { pitch: 1.08, rate: 1.05 }), 380);
+    setTimeout(() => Speech.speak('Great job, superstar!', { rate: 1.05 }), 380);
     $('.stamp100', stampWrap).classList.add('in');
     setTimeout(() => Sound.stamp(), 120);
     [...starRow.children].forEach((st, i) => setTimeout(() => { if (i < stars) Sound.tick(); st.style.opacity = '1'; st.firstChild.classList.add('pop'); }, 700 + i * 260));
@@ -3530,31 +3609,11 @@ const Grown = {
     };
     drawKids();
 
-    // voices
-    const voiceCard = h('section', { class: 'g-card' }, h('h2', null, 'Voices'), h('p', { class: 'sub' }, 'Words are read by the voices built into this device. Pick which one plays for the Guy and Girl buttons.'));
-    const segNarr = this.seg([['girl', 'Girl'], ['guy', 'Guy']], S.narrator, (v) => { S.narrator = v; save(); });
-    voiceCard.append(h('div', { class: 'g-field' }, h('span', null, 'Voice for instructions'), segNarr));
-    const voices = Speech.list();
-    const vSelect = (key, gender) => {
-      const sel = h('select', { class: 'g-select', 'aria-label': `${gender} voice` }, h('option', { value: '' }, 'Automatic'));
-      voices.forEach((v) => sel.append(h('option', { value: v.voiceURI }, `${v.name} (${v.lang})`)));
-      sel.value = S[key] || '';
-      sel.onchange = () => { S[key] = sel.value; save(); };
-      return sel;
-    };
-    const pitch = (key) => {
-      const r = h('input', { type: 'range', min: '0.6', max: '1.5', step: '0.05', value: String(S[key] || 1), style: { width: '100%' }, 'aria-label': 'Pitch' });
-      r.oninput = () => { S[key] = Number(r.value); save(); };
-      return r;
-    };
-    const test = (gender) => h('button', { class: 'g-btn', type: 'button', html: `${icon('speaker', 18)}<span>Test</span>`, onclick: () => Speech.speak(gender === 'guy' ? 'Hi! I am the guy voice. Cat!' : 'Hi! I am the girl voice. Cat!', { gender }) });
+    // voice speed. The recorded voice is fixed; only the playback speed changes.
+    const voiceCard = h('section', { class: 'g-card' }, h('h2', null, 'Voice'), h('p', { class: 'sub' }, 'Words are read by a recorded voice. You can slow it down or speed it up.'));
     voiceCard.append(
-      h('div', { class: 'g-field' }, h('span', null, 'Guy voice'), h('div', { class: 'g-row' }, vSelect('voiceGuy', 'Guy'), test('guy')), h('span', { class: 'g-note' }, 'Pitch'), pitch('pitchGuy')),
-      h('div', { class: 'g-field' }, h('span', null, 'Girl voice'), h('div', { class: 'g-row' }, vSelect('voiceGirl', 'Girl'), test('girl')), h('span', { class: 'g-note' }, 'Pitch'), pitch('pitchGirl')),
       h('div', { class: 'g-field' }, h('span', null, 'Speed'), this.seg([['0.75', 'Slower'], ['0.9', 'Normal'], ['1.05', 'Quicker']], String(S.rate), (v) => { S.rate = Number(v); save(); })),
       h('div', { class: 'g-field' }, h('span', null, 'The letter Z is called'), this.seg([['zee', 'zee'], ['zed', 'zed']], S.zed ? 'zed' : 'zee', (v) => { S.zed = v === 'zed'; save(); })));
-    if (!Speech.available()) voiceCard.append(h('p', { class: 'banner' }, 'This browser has no speech voices. Try Chrome, Edge or Safari.'));
-    else if (!voices.length) voiceCard.append(h('p', { class: 'g-note' }, 'No English voices found yet. On Android, check Settings > Text-to-speech output and install English voice data.'));
 
     // lessons
     const lessonCard = h('section', { class: 'g-card' }, h('h2', null, 'Lessons'),
@@ -4400,7 +4459,7 @@ const Screens = {
     if (kids.length === 1) { Kids.setActive(kids[0].id); go('#/kid', true); return; }
     const scr = h('div', { class: 'screen kid' });
     const grid = h('div', { class: 'picker-grid' });
-    kids.forEach((k) => grid.append(h('button', { class: 'kid-btn', onclick: () => { Kids.setActive(k.id); Speech.speak(`Hi, ${k.name}!`); go('#/kid'); } },
+    kids.forEach((k) => grid.append(h('button', { class: 'kid-btn', onclick: () => { Kids.setActive(k.id); Speech.speak('Hi, superstar!'); go('#/kid'); } },
       h('span', { class: 'avatar emoji', style: { background: avatarColor(k.avatar) } }, k.avatar), k.name)));
     grid.append(h('button', { class: 'kid-btn add', onclick: async () => { if (await parentGate()) { const k = await kidFormModal(null); if (k) go('#/kid'); } } },
       h('span', { class: 'avatar', style: { borderStyle: 'dashed', background: 'transparent' }, html: icon('plus', 40) }), 'Add'));
@@ -4419,7 +4478,7 @@ const Screens = {
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => {});
       } }) : null;
     return h('div', { class: 'kid-top' },
-      h('button', { class: 'who', 'aria-label': Kids.all().length > 1 ? 'Switch child' : kid.name, onclick: () => { if (Kids.all().length > 1) go('#/'); else Speech.speak(`Hi, ${kid.name}!`); } },
+      h('button', { class: 'who', 'aria-label': Kids.all().length > 1 ? 'Switch child' : kid.name, onclick: () => { if (Kids.all().length > 1) go('#/'); else Speech.speak('Hi, superstar!'); } },
         h('span', { class: 'avatar emoji', style: { background: avatarColor(kid.avatar) } }, kid.avatar), kid.name),
       h('div', { class: 'star-chip', 'aria-label': `${stars} stars` }, h('span', { html: icon('star', 24), style: { color: '#F5A800', display: 'grid' } }), String(stars)),
       h('div', { class: 'spacer' }),
