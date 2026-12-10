@@ -242,12 +242,13 @@ test('subscription events write status and ignore stale or unrelated ones', () =
   }).reason, 'unhandled');
 });
 
-test('the committed app has no secrets and an empty config', () => {
-  assert.match(html, /supabaseUrl:\s*""/);
-  assert.match(html, /supabaseKey:\s*""/);
+test('the committed app has the public project config and no Stripe secrets', () => {
+  assert.match(html, /supabaseUrl:\s*"https:\/\/xfhfsldiewnumxbtypgl\.supabase\.co"/);
+  assert.match(html, /supabaseKey:\s*"sb_publishable_/);
   assert.doesNotMatch(html, /sk_(live|test)_/);
   assert.doesNotMatch(html, /whsec_/);
   assert.doesNotMatch(html, /rk_(live|test)_/);
+  assert.doesNotMatch(html, /eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9/);
   assert.doesNotMatch(sql, /sk_(live|test)_/);
   assert.doesNotMatch(sql, /whsec_/);
   assert.match(sql, /CHANGE ME/);
