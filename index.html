@@ -399,6 +399,67 @@ table.g-table{width:100%;border-collapse:collapse;font-size:14px}
 .plan-choice small{font-weight:400;color:var(--g-ink-2)}
 .auth-switch{background:none;border:0;padding:0;color:var(--c-kid);font-weight:700}
 .ask-grown{min-height:62vh;justify-content:center}
+
+/* After Level 1: a kid screen before the grown-up gate. */
+.play-more{
+  justify-content:center;
+  background:
+    radial-gradient(90% 55% at 50% -10%, #FFE58A 0%, transparent 62%),
+    radial-gradient(55% 40% at 110% 20%, #FFC4DE 0%, transparent 70%),
+    radial-gradient(45% 36% at -10% 30%, #C9F3DA 0%, transparent 70%),
+    var(--sky);
+}
+.play-more-col{align-items:center;text-align:center;gap:18px}
+.play-more-art{width:min(300px,86vw);margin:0 auto}
+.play-more-art svg{width:100%;height:auto}
+.play-more .kid-title{font-size:clamp(34px,9vw,52px);line-height:1.08;margin:0}
+.play-more .btn.big{min-height:88px;font-size:34px;width:min(100%,320px);padding:14px 28px}
+.play-more{overflow-x:clip}
+
+/* Trial sign-up: rainbow-tinted, still a parent form. */
+.screen.grown.trial-funnel{
+  align-items:center;
+  color:#26315C;
+  font-size:18px;
+  padding:max(16px,env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(90% 42% at 0% 0%, rgba(255,196,61,.9), transparent 58%),
+    radial-gradient(70% 36% at 100% 6%, rgba(255,156,200,.8), transparent 60%),
+    radial-gradient(80% 42% at 90% 100%, rgba(76,194,122,.42), transparent 62%),
+    radial-gradient(60% 34% at 0% 100%, rgba(61,165,245,.38), transparent 60%),
+    linear-gradient(180deg, #FFF8EC 0%, #E7F5FF 52%, #F4EEFF 100%);
+}
+.trial-funnel .account-wrap{max-width:440px;margin-top:0}
+.trial-pitch{display:flex;flex-direction:column;gap:12px}
+.trial-mark{display:flex;justify-content:center}
+.trial-mark svg{width:min(220px,70vw);height:auto}
+.trial-hero{font-family:var(--f-display);font-weight:800;font-size:clamp(32px,8.6vw,42px);line-height:1.08;text-align:center;margin:0;color:#26315C}
+.trial-lead{margin:0;text-align:center;font-size:18px;font-weight:700;color:#2E3A66}
+.perk-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.perk{display:flex;align-items:center;gap:12px;border-radius:18px;padding:12px;color:#26315C;border:2px solid rgba(38,49,92,.16)}
+.perk-art{width:56px;height:56px;flex:none;border-radius:16px;display:grid;place-items:center;background:#fff;border:2px solid rgba(38,49,92,.18)}
+.perk-art svg{width:36px;height:36px;display:block}
+.perk-title{margin:0;font-family:var(--f-display);font-weight:800;font-size:17px;line-height:1.2;color:#26315C}
+.perk p{margin:3px 0 0;font-size:15px;line-height:1.35;color:#2E3A66}
+.perk.sun{background:#FFE9A3}
+.perk.tomato{background:#FFD2CE}
+.perk.leaf{background:#C8F3D8}
+.perk.grape{background:#E4D7FF}
+.trial-funnel .g-card{border:0;border-radius:22px;box-shadow:0 10px 28px rgba(38,49,92,.1);padding:18px 16px 16px}
+.trial-funnel .trial-card h2{font-family:var(--f-display);font-size:26px;color:#26315C;margin:0 0 6px}
+.trial-funnel .g-card .sub{color:#2E3A66;font-size:16px}
+.trial-funnel .g-field > span{font-size:16px;color:#2E3A66}
+.trial-funnel .g-input{min-height:52px;font-size:18px;border:2px solid #8E9BB8;border-radius:14px;color:#1F2A44;background:#fff}
+.trial-funnel .g-note{color:#2E3A66;font-size:15px;line-height:1.4}
+.trial-funnel .g-btn,.trial-funnel .auth-switch,.trial-funnel .g-input{touch-action:manipulation}
+.trial-funnel .g-btn{min-height:48px;font-size:16px;border-radius:14px}
+.trial-funnel .g-btn.primary{min-height:56px;width:100%;justify-content:center;background:#26315C;color:#fff;border:2px solid #26315C;font-weight:800;font-size:18px}
+.trial-funnel .plan-choice{gap:10px}
+.trial-funnel .plan-choice button{min-height:64px;background:#fff;border:2px solid #8E9BB8;color:#26315C}
+.trial-funnel .plan-choice button[aria-pressed="true"]{background:#E7F2FF;border-color:#154A96;box-shadow:inset 0 0 0 1px #154A96}
+.trial-funnel .plan-choice small{color:#2E3A66}
+.trial-funnel .trial-links{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:12px 0 0;font-size:16px;line-height:1.3;color:#2E3A66}
+.trial-funnel .auth-switch{color:#154A96;text-decoration:underline;text-underline-offset:3px;font-size:16px;min-height:44px;padding:10px 4px;display:inline-flex;align-items:center}
 .name-input{font-family:var(--f-display);font-weight:800;font-size:32px;text-align:center;padding:16px 18px}
 .steps-list{margin:0;padding-left:20px}
 .steps-list li{margin:6px 0}
@@ -2039,11 +2100,10 @@ const Lesson = {
     const done = (hash) => { Speech.cancel(); ov.remove(); this.s = null; go(hash); };
     const freeDone = !s.practice && tasteLocked() && tasteDone();
     if (freeDone) {
-      buttons.append(h('button', { class: 'btn sun big pulse', type: 'button', onclick: async () => {
+      buttons.append(h('button', { class: 'btn sun big pulse', type: 'button', onclick: () => {
         Speech.cancel();
         ov.remove();
         this.s = null;
-        if (await parentGate()) View.showAccount = true;
         go('#/');
       } }, 'Keep going'));
     } else {
@@ -3934,8 +3994,9 @@ function sampleReport() {
 /* ---------- accounts and subscription ----------
    Empty KWORDS_CONFIG: this whole block stays idle and lessons work offline.
    With Supabase filled in, a new child still plays the first full lesson
-   (Level 1) before any account. After that celebration, a subscription is
-   required. Active and trialing accounts skip the gate. Same entitlement
+   (Level 1) before any account. After that celebration, the child is asked
+   if they want to play more. Yes opens the grown-up gate, then the trial
+   sign-up. Active and trialing accounts skip the gate. Same entitlement
    rules as supabase/functions/_shared/billing.mjs. */
 function billingIsEntitled(row, now) {
   if (!row || (row.status !== 'active' && row.status !== 'trialing')) return false;
@@ -4318,6 +4379,38 @@ function modal({ title, text, big, buttons = [{ label: 'OK', cls: 'sun', value: 
   });
 }
 
+function trialIcon(kind) {
+  const open = '<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="#26315C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">';
+  if (kind === 'clock') return `${open}<circle cx="24" cy="24" r="15" fill="#FFC43D"/><path d="M24 15v10l6 4"/></svg>`;
+  if (kind === 'cost') return `${open}<circle cx="17" cy="28" r="9" fill="#F37370"/><circle cx="30" cy="19" r="9" fill="#FFC43D"/><path d="M30 15.5v7M27.2 17.4h4.2a1.8 1.8 0 010 3.6H27.2"/></svg>`;
+  if (kind === 'ages') return `${open}<path d="M11 34l3.2 5 5-1.6L11 30z" fill="#F37370"/><path d="M14 31l14-16 5.2 4.4L19 35z" fill="#6EC3F4"/><path d="M28 15l5.2 4.4"/><path d="M33 28.5l2.4 4.8 5.3.7-3.8 3.6 1 5.2-4.9-2.6-4.9 2.6 1-5.2-3.8-3.6 5.3-.7z" fill="#FFC43D"/></svg>`;
+  return `${open}<rect x="9" y="12" width="30" height="26" rx="4" fill="#fff"/><path d="M9 20h30M16 8v8M32 8v8"/><path d="M16 31l5 5 12-13" stroke="#2E9E5B" stroke-width="3"/></svg>`;
+}
+function trialMarkSVG() {
+  const colors = ['#F37370', '#FFC43D', '#4CC27A', '#3DA5F5', '#A58BFA'];
+  const stars = colors.map((fill, i) => {
+    const x = 22 + i * 40;
+    return `<path transform="translate(${x} 18)" d="M0-11l2.8 5.8 6.4.9-4.6 4.4 1.1 6.3L0 3l-5.7 3.4 1.1-6.3-4.6-4.4 6.4-.9z" fill="${fill}" stroke="#26315C" stroke-width="1.6" stroke-linejoin="round"/>`;
+  }).join('');
+  return `<svg viewBox="0 0 220 36" aria-hidden="true">${stars}</svg>`;
+}
+function trialPerkList() {
+  const items = [
+    ['sun', 'clock', 'Learn on demand', '5 fun minutes, any time, anywhere'],
+    ['tomato', 'cost', 'A fraction of the cost of tutoring', '$19.99/month vs $150+ for after-school programs'],
+    ['leaf', 'ages', 'Made for ages 3-4', 'Words, letters, tracing and stickers'],
+    ['grape', 'cancel', 'Cancel anytime', '30 days free, card needed, no charge until the trial ends'],
+  ];
+  const list = h('ul', { class: 'perk-list' });
+  items.forEach(([tone, iconName, title, body]) => {
+    list.append(h('li', { class: 'perk ' + tone },
+      h('span', { class: 'perk-art', html: trialIcon(iconName), 'aria-hidden': 'true' }),
+      h('div', null, h('h2', { class: 'perk-title' }, title), h('p', null, body))));
+  });
+  return list;
+}
+const PLAY_MORE_SVG = `<svg viewBox="0 0 280 170" aria-hidden="true"><circle cx="34" cy="34" r="13" fill="#6EC3F4" stroke="#26315C" stroke-width="2.6"/><circle cx="52" cy="28" r="10" fill="#6EC3F4" stroke="#26315C" stroke-width="2.6"/><circle cx="20" cy="30" r="7" fill="#6EC3F4" stroke="#26315C" stroke-width="2.6"/><ellipse cx="64" cy="86" rx="26" ry="34" fill="#FF9CC8" stroke="#26315C" stroke-width="3.2"/><path d="M56 116l8 10 8-10" fill="#FF9CC8" stroke="#26315C" stroke-width="3" stroke-linejoin="round"/><path d="M72 126c8 8 4 16-2 24" fill="none" stroke="#26315C" stroke-width="3" stroke-linecap="round"/><path d="M214 40l7 14 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#4CC27A" stroke="#26315C" stroke-width="3" stroke-linejoin="round"/><circle cx="164" cy="96" r="52" fill="#FFC43D" stroke="#26315C" stroke-width="3.4"/><circle cx="146" cy="86" r="6" fill="#26315C"/><circle cx="182" cy="86" r="6" fill="#26315C"/><path d="M144 110c8 12 32 12 40 0" fill="none" stroke="#26315C" stroke-width="3.4" stroke-linecap="round"/><ellipse cx="130" cy="102" rx="8" ry="5" fill="#F37370"/><ellipse cx="198" cy="102" rx="8" ry="5" fill="#F37370"/></svg>`;
+
 function tasteChild() {
   return Kids.active() || Kids.all()[0] || null;
 }
@@ -4400,17 +4493,22 @@ const Screens = {
   tasteHello(root) {
     const kid = tasteChild();
     const name = kid ? kid.name : 'friend';
-    const scr = h('div', { class: 'screen kid' });
-    scr.append(h('div', { class: 'col' },
-      h('div', { html: logoSVG(58), style: { marginTop: '8px' } }),
-      kid ? h('div', { class: 'avatar emoji', style: { background: avatarColor(kid.avatar), margin: '0 auto' } }, kid.avatar) : null,
-      h('h1', { class: 'kid-title' }, `Hi, ${name}!`),
-      h('p', { class: 'center', style: { color: 'var(--ink-2)', fontWeight: '700', margin: '0' } }, 'You finished Level 1.'),
-      h('button', { class: 'btn sun big pulse', type: 'button', onclick: async () => {
-        if (await parentGate()) View.showAccount = true;
-        go('#/');
-      } }, 'Keep going')));
+    const scr = h('div', { class: 'screen kid play-more' });
+    const more = h('button', { class: 'btn leaf big block pulse', type: 'button' }, 'Yes! More!');
+    more.onclick = async () => {
+      if (await parentGate()) View.showAccount = true;
+      go('#/');
+    };
+    scr.append(h('div', { class: 'col play-more-col' },
+      h('div', { class: 'play-more-art', html: PLAY_MORE_SVG, 'aria-hidden': 'true' }),
+      h('h1', { class: 'kid-title' }, `${name}, want to play some more?`),
+      more));
     root.append(scr);
+    setTimeout(() => {
+      if (!scr.isConnected) return;
+      if (typeof Speech !== 'undefined' && Speech && typeof Speech.speak === 'function') Speech.speak('Want to play some more?');
+      more.focus();
+    }, 400);
   },
   picker(root) {
     const kids = Kids.all();
@@ -4507,7 +4605,7 @@ const Screens = {
     root.append(scr);
   },
   account(root, gate) {
-    const scr = h('div', { class: 'screen grown' });
+    const scr = h('div', { class: 'screen grown trial-funnel' });
     const wrap = h('div', { class: 'account-wrap' });
     scr.append(wrap);
     root.append(scr);
@@ -4576,10 +4674,19 @@ const Screens = {
     let mode = View.accountMode === 'signin' || View.accountMode === 'magic' ? View.accountMode : 'signup';
     View.accountMode = null;
     const finishedKid = tasteDone() ? tasteChild() : null;
-    const finishedLine = finishedKid ? `${finishedKid.name} finished Level 1!` : '';
-    const finishedSub = 'Create a free 30-day trial to keep going.';
-    const card = h('section', { class: 'g-card' });
-    wrap.append(card);
+    const pitch = h('div', { class: 'trial-pitch' });
+    const card = h('section', { class: 'g-card trial-card' });
+    wrap.append(pitch, card);
+    const paintPitch = (withPerks) => {
+      pitch.textContent = '';
+      if (finishedKid) {
+        pitch.append(
+          h('div', { class: 'trial-mark', html: trialMarkSVG(), 'aria-hidden': 'true' }),
+          h('h1', { class: 'trial-hero' }, `${finishedKid.name} finished Level 1!`),
+          h('p', { class: 'trial-lead' }, 'Create a free 30-day trial to keep going.'));
+      }
+      if (withPerks) pitch.append(trialPerkList());
+    };
     const draw = () => {
       card.textContent = '';
       let country = billingCountry();
@@ -4614,9 +4721,10 @@ const Screens = {
           try { await Billing.openCheckout(); }
           catch (e) { showErr(e.message); start.disabled = false; }
         };
+        paintPitch(true);
         card.append(
-          h('h2', null, finishedLine || (alreadySubscribed ? 'Subscribe' : 'Start the free trial')),
-          h('p', { class: 'sub' }, finishedLine ? finishedSub : gate.user.email),
+          h('h2', null, alreadySubscribed ? 'Subscribe' : 'Start the free trial'),
+          h('p', { class: 'sub' }, gate.user.email),
           billingStatusLine(row) ? h('p', { class: 'g-note' }, billingStatusLine(row)) : null,
           h('div', { class: 'g-field' }, h('span', null, 'Billed in'), picker),
           fine,
@@ -4636,7 +4744,8 @@ const Screens = {
         return;
       }
 
-      const title = finishedLine || (mode === 'magic' ? 'Email a sign-in link' : (mode === 'signin' ? 'Sign in' : 'Create an account'));
+      const title = mode === 'magic' ? 'Email a sign-in link' : (mode === 'signin' ? 'Sign in' : 'Create an account');
+      paintPitch(mode === 'signup');
       const email = h('input', { class: 'g-input', type: 'email', autocomplete: 'email', required: true, maxlength: 200, placeholder: 'you@example.com', 'aria-label': 'Email' });
       const password = mode === 'magic' ? null : h('input', {
         class: 'g-input', type: 'password', autocomplete: mode === 'signin' ? 'current-password' : 'new-password',
@@ -4645,7 +4754,7 @@ const Screens = {
       const submit = h('button', { class: 'g-btn primary', type: 'submit' }, mode === 'magic' ? 'Send link' : (mode === 'signin' ? 'Sign in' : 'Create account'));
       const form = h('form', { novalidate: true },
         h('h2', null, title),
-        h('p', { class: 'sub' }, finishedLine ? finishedSub : 'For a parent. Lessons stay on this device.'),
+        h('p', { class: 'sub' }, 'For a parent. Lessons stay on this device.'),
         h('div', { class: 'g-field' }, h('span', null, 'Billed in'), picker),
         fine,
         h('label', { class: 'g-field' }, h('span', null, 'Email'), email),
@@ -4687,7 +4796,7 @@ const Screens = {
           submit.disabled = false;
         }
       };
-      const switches = h('p', { class: 'g-note' });
+      const switches = h('p', { class: 'trial-links' });
       const link = (label, next) => {
         const b = h('button', { type: 'button', class: 'auth-switch' }, label);
         b.onclick = () => { mode = next; draw(); };
