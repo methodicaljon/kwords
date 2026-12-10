@@ -9,16 +9,15 @@
 <title>Kwords</title>
 <script>
 /* ==================================================================
-   KWORDS SETTINGS: the only part you need to edit.
-   Leave supabaseUrl and supabaseKey empty to run fully offline:
-   progress stays on each device, and there is no account or paywall.
-   Accounts, the 30-day trial, and kid comparisons need Supabase.
-   Steps: SETUP.md. Never put a Stripe secret in this file.
+   KWORDS SETTINGS: public client config for getkwords.com.
+   supabaseKey is the publishable key (safe in a web page). Stripe
+   secrets stay in Supabase function secrets. Clear both values to
+   run fully offline, with no account and no paywall.
    ================================================================== */
 window.KWORDS_CONFIG = window.KWORDS_CONFIG || {
   appName: "Kwords",
-  supabaseUrl: "",   // e.g. "https://abcdefghijkl.supabase.co"
-  supabaseKey: ""    // Project Settings > API Keys > publishable key (sb_publishable_...) or legacy anon key
+  supabaseUrl: "https://xfhfsldiewnumxbtypgl.supabase.co",
+  supabaseKey: "sb_publishable_NMAAVS23eWixLHThmu55kw_ymPMt3va"
 };
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
