@@ -11,9 +11,9 @@
 /* ==================================================================
    KWORDS SETTINGS: the only part you need to edit.
    Leave supabaseUrl and supabaseKey empty to run fully offline:
-   progress stays on each device. Kid comparisons (percentiles),
-   the feedback inbox and the internal report need the database:
-   run kwords-setup.sql in Supabase, then paste your two values here.
+   progress stays on each device, and there is no account or paywall.
+   Accounts, the 30-day trial, and kid comparisons need Supabase.
+   Steps: SETUP.md. Never put a Stripe secret in this file.
    ================================================================== */
 window.KWORDS_CONFIG = window.KWORDS_CONFIG || {
   appName: "Kwords",
@@ -379,6 +379,13 @@ table.g-table{width:100%;border-collapse:collapse;font-size:14px}
 .badge.new{background:#F1ECFF;color:#5B3FC4}
 .banner{border-radius:14px;padding:12px 14px;background:#FFF6E0;border:1px solid #F4D58A;color:#6B4A00;font-size:15px}
 .banner.info{background:#EEF5FE;border-color:#C8DDF8;color:#1C4E8F}
+.account-wrap{width:100%;max-width:460px;margin:8px auto 24px;display:flex;flex-direction:column;gap:14px}
+.plan-choice{display:flex;gap:8px;flex-wrap:wrap}
+.plan-choice button{flex:1;min-width:150px;text-align:left;flex-direction:column;align-items:flex-start;gap:2px}
+.plan-choice button[aria-pressed="true"]{border-color:var(--c-kid);box-shadow:inset 0 0 0 1px var(--c-kid)}
+.plan-choice small{font-weight:400;color:var(--g-ink-2)}
+.auth-switch{background:none;border:0;padding:0;color:var(--c-kid);font-weight:700}
+.ask-grown{min-height:62vh;justify-content:center}
 .steps-list{margin:0;padding-left:20px}
 .steps-list li{margin:6px 0}
 code{background:#EEF1F5;border-radius:6px;padding:1px 6px;font-size:14px}
@@ -471,7 +478,7 @@ code{background:#EEF1F5;border-radius:6px;padding:1px 6px;font-size:14px}
 /* ---- 01-util.js ---- */
 'use strict';
 /* Kwords: word of the day for ages 3-4. Single-file app, no build step needed to host. */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -3436,7 +3443,7 @@ const Grown = {
       if (!list.length) { mine.append(h('p', { class: 'sub' }, 'Ideas you send show up here with their status.')); return; }
       const box = h('div', { class: 'board' });
       list.forEach((f) => {
-        const r = remoteMine && remoteMine.find((x) => x.id === f.remoteId);
+        const r = remoteMine && f.remoteId != null && remoteMine.find((x) => Number(x.id) === Number(f.remoteId));
         const status = r ? r.status : (f.remoteId ? 'new' : 'waiting');
         box.append(h('div', { class: 'board-item' }, h('div', { class: 'b-main' },
           h('div', { class: 'b-title' }, f.title),
@@ -3575,7 +3582,9 @@ const Grown = {
       } catch (e) { toast(`That file isn’t a ${CONFIG.appName} backup.`); }
     };
     const dataCard = h('section', { class: 'g-card' }, h('h2', null, 'Data & privacy'),
-      h('p', { class: 'sub' }, 'Names, avatars and drawings stay on this device. If comparisons are switched on, only a random ID, the age group and lesson scores are sent.'),
+      h('p', { class: 'sub' }, Billing.gatesApp()
+        ? 'Names, avatars and drawings stay on this device. Lesson scores can be sent for comparisons. Sign-in and the subscription are stored with the account, not the child’s name.'
+        : 'Names, avatars and drawings stay on this device. If comparisons are switched on, only a random ID, the age group and lesson scores are sent.'),
       h('p', { class: 'g-note' }, `Sync: ${sync}`),
       h('div', { class: 'g-row', style: { flexWrap: 'wrap', marginTop: '10px' } },
         h('button', { class: 'g-btn', html: `${icon('download', 18)}<span>Download backup</span>`, onclick: () => downloadFile(`kwords-backup-${localDate()}.json`, JSON.stringify(Store.d, null, 1), 'application/json') }),
@@ -3593,7 +3602,30 @@ const Grown = {
       h('a', { class: 'g-btn', href: '#/internal', html: `${icon('chart', 18)}<span>Open the internal report</span>` }),
       h('p', { class: 'g-note', style: { marginTop: '12px' } }, `${CONFIG.appName} ${APP_VERSION}`));
 
-    body.append(kidsCard, voiceCard, lessonCard, drawCard, soundCard, dataCard, ownerCard);
+    let accountCard = null;
+    if (Billing.gatesApp()) {
+      const user = Auth.user();
+      const sub = Billing.row || (user && Billing.readCache(user.id));
+      const line = billingStatusLine(sub);
+      accountCard = h('section', { class: 'g-card' },
+        h('h2', null, 'Account'),
+        h('p', { class: 'sub' }, user ? user.email : 'Not signed in'),
+        line ? h('p', { class: 'g-note' }, line) : null,
+        h('div', { class: 'g-row', style: { flexWrap: 'wrap' } },
+          sub && sub.stripe_customer_id ? h('button', { class: 'g-btn', type: 'button', onclick: async (e) => {
+            const btn = e.currentTarget; btn.disabled = true;
+            try { await Billing.openPortal(); } catch (err) { toast(err.message); btn.disabled = false; }
+          } }, 'Manage billing') : null,
+          h('button', { class: 'g-btn', type: 'button', onclick: async () => {
+            const id = user && user.id;
+            await Auth.signOut();
+            if (id) Billing.forget(id);
+            View.gateUntil = 0;
+            go('#/', true);
+          } }, 'Sign out')));
+    }
+
+    body.append(kidsCard, voiceCard, lessonCard, drawCard, soundCard, dataCard, accountCard, ownerCard);
   },
   seg(options, current, onPick) {
     const g = h('div', { class: 'seg', role: 'group' });
@@ -3687,12 +3719,11 @@ const Internal = {
   setup(body) {
     body.append(h('section', { class: 'g-card' },
       h('h2', null, 'Connect the database'),
-      h('p', { class: 'sub' }, 'Comparisons between kids, the feedback inbox and this report need a free Supabase database. It takes about five minutes:'),
+      h('p', { class: 'sub' }, 'Comparisons, the feedback inbox, accounts and this report need Supabase. The full steps are in SETUP.md:'),
       h('ol', { class: 'steps-list' },
-        h('li', null, 'Create a free project at supabase.com.'),
-        h('li', null, 'Open kwords-setup.sql, change the owner passcode on the line marked CHANGE ME, then paste the whole file into Supabase > SQL Editor and press Run.'),
-        h('li', null, 'In Supabase > Project Settings > API Keys, copy the Project URL and the publishable key.'),
-        h('li', null, 'Paste both into the KWORDS SETTINGS block near the top of kwords.html, then upload the file to your site again.')),
+        h('li', null, 'Create a project at supabase.com. In kwords-setup.sql, change the owner passcode on the line marked CHANGE ME, then paste the whole file into the SQL editor and press Run.'),
+        h('li', null, 'Deploy the three edge functions and set the Stripe secrets. Create one monthly price: 19.99 USD, plus a CAD 19.99 currency option.'),
+        h('li', null, 'Paste the project URL and the publishable key into the KWORDS SETTINGS block at the top of index.html. Leave both empty to run offline with no accounts.')),
       h('p', { class: 'g-note' }, 'The publishable key is safe to put in a web page: the tables are locked and the app can only call the functions in the setup file.'),
       h('div', { style: { marginTop: '12px' } }, h('button', { class: 'g-btn primary', onclick: () => { body.textContent = ''; this.draw(body, sampleReport(), true); } }, 'Preview with sample data'))));
   },
@@ -3871,6 +3902,371 @@ function sampleReport() {
   };
 }
 
+/* ---- 14b-billing.js ---- */
+/* ---------- accounts and subscription ----------
+   Empty KWORDS_CONFIG: this whole block stays idle and lessons work offline.
+   With Supabase filled in: a parent signs in, and lessons open only while the
+   Stripe subscription is trialing or active. Same rules as
+   supabase/functions/_shared/billing.mjs (billingIsEntitled, billingNormalizeCurrency). */
+function billingIsEntitled(row, now) {
+  if (!row || (row.status !== 'active' && row.status !== 'trialing')) return false;
+  const endRaw = row.current_period_end || row.trial_end || null;
+  if (!endRaw) return true;
+  const end = Date.parse(endRaw);
+  if (Number.isNaN(end)) return true;
+  return end > (now == null ? Date.now() : now);
+}
+function billingNormalizeCurrency(currency, country) {
+  const cur = String(currency || '').trim().toLowerCase();
+  if (cur === 'usd' || cur === 'cad') return cur;
+  if (cur) throw new Error('Currency must be usd or cad.');
+  const c = String(country || '').trim().toUpperCase();
+  if (c === 'CA' || c === 'CAN' || c === 'CANADA') return 'cad';
+  return 'usd';
+}
+function billingGuessCountry() {
+  const lang = String(navigator.language || '');
+  if (/(^|[-_])CA$/i.test(lang)) return 'CA';
+  let tz = '';
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { tz = ''; }
+  const canada = {
+    'America/Toronto': 1, 'America/Winnipeg': 1, 'America/Edmonton': 1, 'America/Vancouver': 1,
+    'America/Halifax': 1, 'America/St_Johns': 1, 'America/Regina': 1, 'America/Whitehorse': 1,
+    'America/Moncton': 1, 'America/Glace_Bay': 1, 'America/Goose_Bay': 1, 'America/Blanc-Sablon': 1,
+    'America/Atikokan': 1, 'America/Cambridge_Bay': 1, 'America/Creston': 1, 'America/Dawson': 1,
+    'America/Dawson_Creek': 1, 'America/Fort_Nelson': 1, 'America/Inuvik': 1, 'America/Iqaluit': 1,
+    'America/Nipigon': 1, 'America/Pangnirtung': 1, 'America/Rainy_River': 1, 'America/Rankin_Inlet': 1,
+    'America/Resolute': 1, 'America/Swift_Current': 1, 'America/Thunder_Bay': 1, 'America/Yellowknife': 1,
+    'America/Coral_Harbour': 1, 'Canada/Eastern': 1, 'Canada/Central': 1, 'Canada/Mountain': 1,
+    'Canada/Pacific': 1, 'Canada/Atlantic': 1, 'Canada/Newfoundland': 1, 'Canada/Saskatchewan': 1, 'Canada/Yukon': 1,
+  };
+  return canada[tz] ? 'CA' : 'US';
+}
+function billingCountry() {
+  try {
+    const saved = sessionStorage.getItem('kwords.country');
+    if (saved === 'CA' || saved === 'US') return saved;
+  } catch (e) { /* private mode */ }
+  return billingGuessCountry() === 'CA' ? 'CA' : 'US';
+}
+function billingSetCountry(id) {
+  try { sessionStorage.setItem('kwords.country', id === 'CA' ? 'CA' : 'US'); } catch (e) { /* private mode */ }
+}
+function billingDate(iso) {
+  const d = new Date(iso || '');
+  if (!iso || Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+function billingStatusLine(row) {
+  if (!row || !row.status || row.status === 'none' || row.status === 'incomplete') return '';
+  const date = billingDate(row.current_period_end || row.trial_end);
+  const money = String(row.currency || 'usd').toUpperCase() === 'CAD' ? 'CAD' : 'USD';
+  if (row.status === 'trialing') return `Free trial${date ? ' until ' + date : ''}. Then $19.99 ${money} each month.`;
+  if (row.status === 'active' && row.cancel_at_period_end) return `Subscribed. Cancels${date ? ' on ' + date : ' at the end of this period'}.`;
+  if (row.status === 'active') return `Subscribed${date ? '. Renews on ' + date : ''} at $19.99 ${money}.`;
+  if (row.status === 'past_due' || row.status === 'unpaid') return 'The last payment didn’t go through. Update the card in Manage billing.';
+  if (row.status === 'canceled') return 'This subscription is canceled.';
+  if (row.status === 'paused') return 'This subscription is paused. Manage billing to resume it.';
+  return '';
+}
+function billingOfferTrial(row) {
+  if (billingIsEntitled(row)) return false;
+  if (!row) return true;
+  return row.status !== 'past_due' && row.status !== 'unpaid' && row.status !== 'paused';
+}
+function jwtPayload(token) {
+  try {
+    const part = String(token || '').split('.')[1] || '';
+    const json = atob(part.replace(/-/g, '+').replace(/_/g, '/'));
+    return JSON.parse(json);
+  } catch (e) { return {}; }
+}
+
+const Auth = {
+  KEY: 'kwords.auth.v1',
+  session: null,
+  notice: null,
+  load() {
+    if (this.session) return this.session;
+    try { this.session = JSON.parse(localStorage.getItem(this.KEY) || 'null'); } catch (e) { this.session = null; }
+    if (!this.session || !this.session.access_token || !this.session.user) this.session = null;
+    return this.session;
+  },
+  save(session) {
+    this.session = session;
+    try {
+      if (session) localStorage.setItem(this.KEY, JSON.stringify(session));
+      else localStorage.removeItem(this.KEY);
+    } catch (e) { /* private mode */ }
+  },
+  user() { return (this.session || this.load()) && this.session.user; },
+  anonHeaders() {
+    const headers = { 'Content-Type': 'application/json', apikey: CONFIG.supabaseKey };
+    if (/^eyJ/.test(CONFIG.supabaseKey)) headers.Authorization = 'Bearer ' + CONFIG.supabaseKey;
+    return headers;
+  },
+  userHeaders(session) {
+    return { 'Content-Type': 'application/json', apikey: CONFIG.supabaseKey, Authorization: 'Bearer ' + session.access_token };
+  },
+  pageUrl() {
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') {
+      throw new Error('Open Kwords from its https address. A file on the phone can’t return from the card form.');
+    }
+    if (location.protocol === 'http:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+      throw new Error('Open Kwords from its https address.');
+    }
+    return location.origin + location.pathname;
+  },
+  errText(data) {
+    const raw = (data && (data.msg || data.error_description || data.message || data.error)) || '';
+    const text = String(raw);
+    if (/already registered|already exists|already been registered/i.test(text)) return 'That email already has an account. Sign in instead.';
+    if (/invalid login|invalid credentials/i.test(text)) return 'That email or password doesn’t match.';
+    if (/email not confirmed/i.test(text)) return 'Confirm the email first, then sign in.';
+    if (/password/i.test(text) && /weak|at least|short|6/i.test(text)) return 'Use at least 6 characters.';
+    if (/signups not allowed|user not found/i.test(text)) return 'No account for that email yet. Create one first.';
+    if (!text || text === '[object Object]' || /^[a-z0-9_]+$/i.test(text)) return 'That didn’t work. Try again.';
+    return text.slice(0, 180);
+  },
+  async post(path, body) {
+    let res;
+    try {
+      res = await fetch(CONFIG.supabaseUrl + path, { method: 'POST', headers: this.anonHeaders(), body: JSON.stringify(body) });
+    } catch (e) {
+      throw new Error('Can’t reach Kwords right now. Check the connection and try again.');
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(this.errText(data));
+    return data;
+  },
+  storeToken(data) {
+    const access = data && (data.access_token || (data.session && data.session.access_token));
+    const refresh = data && (data.refresh_token || (data.session && data.session.refresh_token));
+    if (!access || !refresh) return null;
+    const payload = jwtPayload(access);
+    const user = (data && data.user) || (data && data.session && data.session.user) || {};
+    const session = {
+      access_token: access,
+      refresh_token: refresh,
+      expires_at: Number(data.expires_at || (data.session && data.session.expires_at) || payload.exp || 0),
+      user: { id: user.id || payload.sub, email: user.email || payload.email || '' },
+    };
+    if (!session.user.id) return null;
+    this.save(session);
+    return session;
+  },
+  async ensure() {
+    if (!Cloud.enabled()) return null;
+    this.load();
+    if (!this.session) return null;
+    const exp = Number(this.session.expires_at) || 0;
+    if (exp * 1000 - Date.now() > 60000) return this.session;
+    return this.refresh();
+  },
+  async refresh() {
+    const current = this.session;
+    if (!current || !current.refresh_token) { this.save(null); return null; }
+    let res;
+    try {
+      res = await fetch(CONFIG.supabaseUrl + '/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST', headers: this.anonHeaders(), body: JSON.stringify({ refresh_token: current.refresh_token }),
+      });
+    } catch (e) {
+      throw Object.assign(new Error('offline'), { offline: true });
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { this.save(null); throw new Error(this.errText(data)); }
+    return this.storeToken(data);
+  },
+  async signUp(email, password) {
+    let redirect = '';
+    try { redirect = '?redirect_to=' + encodeURIComponent(this.pageUrl()); } catch (e) { redirect = ''; }
+    const data = await this.post('/auth/v1/signup' + redirect, { email, password });
+    return this.storeToken(data);
+  },
+  async signIn(email, password) {
+    const data = await this.post('/auth/v1/token?grant_type=password', { email, password });
+    const session = this.storeToken(data);
+    if (!session) throw new Error('That didn’t return a sign-in. Try again.');
+    return session;
+  },
+  async sendMagicLink(email) {
+    const data = await this.post('/auth/v1/otp?redirect_to=' + encodeURIComponent(this.pageUrl()), { email, create_user: false });
+    return data;
+  },
+  async signOut() {
+    const current = this.session || this.load();
+    this.save(null);
+    if (!current || !Cloud.enabled()) return;
+    try {
+      await fetch(CONFIG.supabaseUrl + '/auth/v1/logout', { method: 'POST', headers: this.userHeaders(current) });
+    } catch (e) { /* the device copy is already gone */ }
+  },
+  captureUrl() {
+    const raw = (location.hash || '').replace(/^#/, '');
+    if (!raw || raw.startsWith('/') || raw.indexOf('=') === -1) return;
+    let q;
+    try { q = new URLSearchParams(raw); } catch (e) { return; }
+    if (q.get('access_token') && q.get('refresh_token')) {
+      this.storeToken({
+        access_token: q.get('access_token'),
+        refresh_token: q.get('refresh_token'),
+        expires_at: Number(q.get('expires_at') || 0),
+      });
+      this.notice = null;
+      this.replaceHash('#/');
+      return;
+    }
+    if (q.get('error')) {
+      this.notice = (q.get('error_description') || 'That sign-in link didn’t work. Request a new one.').slice(0, 200);
+      this.replaceHash('#/');
+    }
+  },
+  replaceHash(hash) {
+    try {
+      const url = new URL(location.href);
+      url.hash = hash;
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch (e) {
+      location.hash = hash;
+    }
+  },
+};
+
+const Billing = {
+  CACHE: 'kwords.billing.v1',
+  row: null,
+  gatesApp() { return Cloud.enabled(); },
+  readCache(userId) {
+    try {
+      const all = JSON.parse(localStorage.getItem(this.CACHE) || '{}');
+      return all[userId] || null;
+    } catch (e) { return null; }
+  },
+  writeCache(userId, row) {
+    if (!userId) return;
+    let all = {};
+    try { all = JSON.parse(localStorage.getItem(this.CACHE) || '{}'); } catch (e) { all = {}; }
+    all[userId] = row || { status: 'none' };
+    try { localStorage.setItem(this.CACHE, JSON.stringify(all)); } catch (e) { /* private mode */ }
+  },
+  forget(userId) {
+    let all = {};
+    try { all = JSON.parse(localStorage.getItem(this.CACHE) || '{}'); } catch (e) { all = {}; }
+    delete all[userId];
+    try { localStorage.setItem(this.CACHE, JSON.stringify(all)); } catch (e) { /* private mode */ }
+  },
+  clearCheckoutFlag() {
+    try {
+      const url = new URL(location.href);
+      if (!url.searchParams.has('checkout')) return;
+      url.searchParams.delete('checkout');
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch (e) { /* file:// */ }
+  },
+  async fetchRow(session) {
+    const run = async (s) => fetch(
+      `${CONFIG.supabaseUrl}/rest/v1/subscriptions?select=status,currency,current_period_end,trial_end,cancel_at_period_end,stripe_customer_id,stripe_subscription_id&user_id=eq.${encodeURIComponent(s.user.id)}`,
+      { headers: { apikey: CONFIG.supabaseKey, Authorization: 'Bearer ' + s.access_token, Accept: 'application/json' } },
+    );
+    let res;
+    try { res = await run(session); }
+    catch (e) { throw Object.assign(new Error('offline'), { offline: true }); }
+    if (res.status === 401) {
+      const refreshed = await Auth.refresh();
+      if (!refreshed) throw new Error('Sign in again.');
+      try { res = await run(refreshed); }
+      catch (e) { throw Object.assign(new Error('offline'), { offline: true }); }
+    }
+    if (!res.ok) throw new Error('Could not check the subscription.');
+    const data = await res.json().catch(() => []);
+    return Array.isArray(data) ? (data[0] || null) : null;
+  },
+  async gateState() {
+    const flag = new URLSearchParams(location.search).get('checkout');
+    let session = null;
+    try {
+      session = await Auth.ensure();
+    } catch (e) {
+      if (e && e.offline) {
+        const user = Auth.user();
+        const cached = user ? this.readCache(user.id) : null;
+        if (user && billingIsEntitled(cached)) {
+          this.row = cached;
+          return { phase: 'entitled', entitled: true, user, row: cached, notice: null };
+        }
+        this.row = cached || null;
+        return { phase: 'offline', entitled: false, user, row: cached, notice: 'You’re offline. Kwords needs a connection to check the subscription.' };
+      }
+      this.row = null;
+      session = null;
+    }
+    if (!session) {
+      let notice = Auth.notice;
+      Auth.notice = null;
+      if (flag === 'cancel') { notice = 'Checkout canceled. No charge was made.'; this.clearCheckoutFlag(); }
+      else if (flag === 'success') notice = 'Sign in with the same email to finish opening the trial.';
+      return { phase: 'signed_out', entitled: false, user: null, row: null, notice };
+    }
+    let row = null;
+    try {
+      row = await this.fetchRow(session);
+    } catch (e) {
+      const cached = this.readCache(session.user.id);
+      if (billingIsEntitled(cached)) {
+        this.row = cached;
+        return { phase: 'entitled', entitled: true, user: session.user, row: cached, notice: null };
+      }
+      this.row = cached || null;
+      if (e && e.offline && cached) {
+        return { phase: 'paywall', entitled: false, user: session.user, row: cached, notice: 'You’re offline. Connect to start or check the subscription.' };
+      }
+      if (e && e.offline) {
+        return { phase: 'offline', entitled: false, user: session.user, row: cached, notice: 'You’re offline. Kwords needs a connection to check the subscription.' };
+      }
+      return { phase: 'signed_out', entitled: false, user: null, row: null, notice: (e && e.message) || 'Sign in again.' };
+    }
+    this.writeCache(session.user.id, row);
+    this.row = row;
+    if (billingIsEntitled(row)) {
+      if (flag) this.clearCheckoutFlag();
+      return { phase: 'entitled', entitled: true, user: session.user, row, notice: null };
+    }
+    if (flag === 'success') return { phase: 'confirming', entitled: false, user: session.user, row, notice: null };
+    let notice = Auth.notice;
+    Auth.notice = null;
+    if (flag === 'cancel') { notice = 'Checkout canceled. No charge was made.'; this.clearCheckoutFlag(); }
+    return { phase: 'paywall', entitled: false, user: session.user, row, notice };
+  },
+  async postFunction(name, body) {
+    const session = await Auth.ensure();
+    if (!session) throw new Error('Sign in first.');
+    let res;
+    try {
+      res = await fetch(CONFIG.supabaseUrl + '/functions/v1/' + name, {
+        method: 'POST', headers: Auth.userHeaders(session), body: JSON.stringify(body),
+      });
+    } catch (e) {
+      throw new Error('Can’t reach Kwords right now. Check the connection and try again.');
+    }
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) throw new Error('Sign in again.');
+    if (!res.ok) throw new Error((data && data.error) || 'That didn’t work. Try again.');
+    return data;
+  },
+  async openCheckout() {
+    const currency = billingNormalizeCurrency(billingCountry() === 'CA' ? 'cad' : 'usd');
+    const data = await this.postFunction('create-checkout', { currency, country: billingCountry(), returnUrl: Auth.pageUrl() });
+    if (!data.url || !/^https:\/\//.test(data.url)) throw new Error('Checkout did not return a link.');
+    location.assign(data.url);
+  },
+  async openPortal() {
+    const data = await this.postFunction('create-portal', { returnUrl: Auth.pageUrl() });
+    if (!data.url || !/^https:\/\//.test(data.url)) throw new Error('Billing did not return a link.');
+    location.assign(data.url);
+  },
+};
+
 /* ---- 15-screens.js ---- */
 /* ---------- shared modal ---------- */
 function modal({ title, text, big, buttons = [{ label: 'OK', cls: 'sun', value: true }] }) {
@@ -3992,11 +4388,211 @@ const Screens = {
     root.append(scr);
     if (!have.length) Speech.speak('Finish today\'s word to get your first sticker!');
   },
+  askGrownup(root) {
+    const scr = h('div', { class: 'screen kid' });
+    scr.append(h('div', { class: 'col ask-grown' },
+      h('div', { html: logoSVG(58), style: { marginTop: '12px' } }),
+      h('h1', { class: 'kid-title' }, 'Ask a grown-up'),
+      h('p', { class: 'center', style: { color: 'var(--ink-2)', fontWeight: '700' } }, 'A grown-up signs in before lessons can start.'),
+      h('button', { class: 'btn sun big', type: 'button', onclick: () => render() }, 'I’m a grown-up')));
+    root.append(scr);
+  },
+  account(root, gate) {
+    const scr = h('div', { class: 'screen grown' });
+    const wrap = h('div', { class: 'account-wrap' });
+    scr.append(wrap);
+    root.append(scr);
+    wrap.append(h('div', { html: logoSVG(56), style: { marginTop: '8px' } }));
+    const notice = gate.notice ? h('p', { class: 'banner', role: 'status' }, gate.notice) : null;
+    if (notice) wrap.append(notice);
+
+    if (gate.phase === 'offline') {
+      wrap.append(h('section', { class: 'g-card' },
+        h('h2', null, 'Can’t reach Kwords'),
+        h('p', { class: 'sub' }, gate.notice || 'Check the connection and try again.'),
+        h('button', { class: 'g-btn primary', type: 'button', onclick: () => render() }, 'Try again')));
+      return;
+    }
+
+    if (gate.phase === 'confirming') {
+      const status = h('p', { class: 'sub' }, 'Confirming the card and the free trial…');
+      const again = h('button', { class: 'g-btn primary', type: 'button', hidden: true, onclick: () => render() }, 'Check again');
+      wrap.append(h('section', { class: 'g-card' },
+        h('h2', null, 'Almost there'),
+        h('p', { class: 'g-note' }, gate.user && gate.user.email),
+        status, again));
+      (async () => {
+        const started = Date.now();
+        while (Date.now() - started < 30000) {
+          await sleep(2000);
+          if (!wrap.isConnected) return;
+          try {
+            const session = await Auth.ensure();
+            const row = await Billing.fetchRow(session);
+            Billing.writeCache(session.user.id, row);
+            Billing.row = row;
+            if (billingIsEntitled(row)) { go('#/', true); return; }
+          } catch (e) { break; }
+        }
+        if (!wrap.isConnected) return;
+        status.textContent = 'Still waiting for Stripe. This usually takes a few seconds.';
+        again.hidden = false;
+      })();
+      return;
+    }
+
+    const row = gate.row;
+    const signedIn = gate.phase === 'paywall' && gate.user;
+    if (signedIn && !billingOfferTrial(row)) {
+      wrap.append(h('section', { class: 'g-card' },
+        h('h2', null, 'Billing needs a look'),
+        h('p', { class: 'sub' }, gate.user.email),
+        h('p', { class: 'g-note' }, billingStatusLine(row) || 'Update the card to keep lessons open.'),
+        h('div', { class: 'g-row', style: { flexWrap: 'wrap' } },
+          h('button', { class: 'g-btn primary', type: 'button', onclick: async (e) => {
+            const btn = e.currentTarget; btn.disabled = true;
+            try { await Billing.openPortal(); }
+            catch (err) { toast(err.message); btn.disabled = false; }
+          } }, 'Manage billing'),
+          h('button', { class: 'g-btn', type: 'button', onclick: async () => {
+            const id = gate.user && gate.user.id;
+            await Auth.signOut();
+            if (id) Billing.forget(id);
+            View.gateUntil = 0;
+            go('#/', true);
+          } }, 'Sign out'))));
+      return;
+    }
+
+    let mode = 'signup';
+    const card = h('section', { class: 'g-card' });
+    wrap.append(card);
+    const draw = () => {
+      card.textContent = '';
+      let country = billingCountry();
+      const fine = h('p', { class: 'g-note' });
+      const alreadySubscribed = !!(row && row.stripe_subscription_id);
+      const paintFine = () => {
+        const money = country === 'CA' ? 'CAD' : 'USD';
+        fine.textContent = alreadySubscribed
+          ? `$19.99 ${money} each month. The free trial was already used on this account.`
+          : `30 days free, then $19.99 ${money} each month. A card is required today. You won’t be charged until the trial ends.`;
+      };
+      paintFine();
+      const picker = h('div', { class: 'plan-choice', role: 'group', 'aria-label': 'Where you pay from' });
+      [['CA', 'Canada', '$19.99 CAD'], ['US', 'Other countries', '$19.99 USD']].forEach(([id, name, price]) => {
+        const b = h('button', { type: 'button', class: 'g-btn', 'aria-pressed': String(country === id) }, h('b', null, name), h('small', null, price + ' / month'));
+        b.onclick = () => {
+          country = id;
+          billingSetCountry(id);
+          $$('button', picker).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+          paintFine();
+        };
+        picker.append(b);
+      });
+      const err = h('p', { class: 'banner', role: 'status', hidden: true });
+      const showErr = (text) => { err.hidden = !text; err.textContent = text || ''; };
+
+      if (signedIn) {
+        const start = h('button', { class: 'g-btn primary', type: 'button' }, alreadySubscribed ? 'Subscribe again' : 'Start free trial');
+        start.onclick = async () => {
+          showErr('');
+          start.disabled = true;
+          try { await Billing.openCheckout(); }
+          catch (e) { showErr(e.message); start.disabled = false; }
+        };
+        card.append(
+          h('h2', null, alreadySubscribed ? 'Subscribe' : 'Start the free trial'),
+          h('p', { class: 'sub' }, gate.user.email),
+          billingStatusLine(row) ? h('p', { class: 'g-note' }, billingStatusLine(row)) : null,
+          h('div', { class: 'g-field' }, h('span', null, 'Billed in'), picker),
+          fine,
+          start,
+          err,
+          h('div', { class: 'g-row', style: { marginTop: '8px' } },
+            row && row.stripe_customer_id ? h('button', { class: 'g-btn', type: 'button', onclick: async (e) => {
+              const btn = e.currentTarget; btn.disabled = true;
+              try { await Billing.openPortal(); } catch (ex) { showErr(ex.message); btn.disabled = false; }
+            } }, 'Manage billing') : null,
+            h('button', { class: 'g-btn', type: 'button', onclick: async () => {
+              await Auth.signOut();
+              Billing.forget(gate.user.id);
+              View.gateUntil = 0;
+              go('#/', true);
+            } }, 'Sign out')));
+        return;
+      }
+
+      const title = mode === 'magic' ? 'Email a sign-in link' : (mode === 'signin' ? 'Sign in' : 'Create an account');
+      const email = h('input', { class: 'g-input', type: 'email', autocomplete: 'email', required: true, maxlength: 200, placeholder: 'you@example.com', 'aria-label': 'Email' });
+      const password = mode === 'magic' ? null : h('input', {
+        class: 'g-input', type: 'password', autocomplete: mode === 'signin' ? 'current-password' : 'new-password',
+        required: true, minlength: 6, maxlength: 72, 'aria-label': 'Password', placeholder: 'At least 6 characters',
+      });
+      const submit = h('button', { class: 'g-btn primary', type: 'submit' }, mode === 'magic' ? 'Send link' : (mode === 'signin' ? 'Sign in' : 'Create account'));
+      const form = h('form', { novalidate: true },
+        h('h2', null, title),
+        h('p', { class: 'sub' }, 'For a parent. Lessons stay on this device.'),
+        h('div', { class: 'g-field' }, h('span', null, 'Billed in'), picker),
+        fine,
+        h('label', { class: 'g-field' }, h('span', null, 'Email'), email),
+        password ? h('label', { class: 'g-field' }, h('span', null, 'Password'), password) : null,
+        submit,
+        err);
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const addr = email.value.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) { showErr('That email doesn’t look right.'); email.focus(); return; }
+        if (password && password.value.length < 6) { showErr('Use at least 6 characters.'); password.focus(); return; }
+        showErr('');
+        submit.disabled = true;
+        try {
+          if (mode === 'magic') {
+            await Auth.sendMagicLink(addr);
+            showErr('');
+            err.hidden = false;
+            err.className = 'banner info';
+            err.textContent = 'Check that inbox for a sign-in link.';
+            submit.disabled = false;
+            return;
+          }
+          if (mode === 'signin') await Auth.signIn(addr, password.value);
+          else {
+            const session = await Auth.signUp(addr, password.value);
+            if (!session) {
+              err.hidden = false;
+              err.className = 'banner info';
+              err.textContent = 'Check your email to confirm the account, then sign in.';
+              submit.disabled = false;
+              return;
+            }
+          }
+          go('#/', true);
+        } catch (ex) {
+          err.className = 'banner';
+          showErr(ex.message);
+          submit.disabled = false;
+        }
+      };
+      const switches = h('p', { class: 'g-note' });
+      const link = (label, next) => {
+        const b = h('button', { type: 'button', class: 'auth-switch' }, label);
+        b.onclick = () => { mode = next; draw(); };
+        return b;
+      };
+      if (mode === 'signup') switches.append('Already have an account? ', link('Sign in', 'signin'), ' · ', link('Email me a link', 'magic'));
+      else if (mode === 'signin') switches.append('New here? ', link('Create an account', 'signup'), ' · ', link('Email me a link', 'magic'));
+      else switches.append(link('Use a password instead', 'signin'));
+      card.append(form, switches);
+    };
+    draw();
+  },
 };
 
 /* ---- 16-main.js ---- */
 /* ---------- routing & start-up ---------- */
 const View = { cleanup: null, gateUntil: 0 };
+let renderGen = 0;
 
 function go(hash, replace) {
   if (replace) { history.replaceState(null, '', hash); render(); return; }
@@ -4004,6 +4600,7 @@ function go(hash, replace) {
 }
 
 async function render() {
+  const gen = ++renderGen;
   if (View.cleanup) { try { View.cleanup(); } catch (e) { /* ignore */ } View.cleanup = null; }
   Lesson.cleanupStep();
   Speech.cancel();
@@ -4011,9 +4608,41 @@ async function render() {
   app.textContent = '';
   $('#overlay-root').textContent = '';
   window.scrollTo(0, 0);
+  Auth.captureUrl();
   const parts = (location.hash || '#/').replace(/^#\/?/, '').split('/');
   const route = parts[0] || '';
   const grownRoute = route === 'grown' || route === 'internal';
+  if (Billing.gatesApp() && route !== 'internal') {
+    const knownUser = Auth.user();
+    const known = Billing.row || (knownUser && Billing.readCache(knownUser.id));
+    const openGate = async (gate) => {
+      const flag = new URLSearchParams(location.search).get('checkout');
+      const skipGate = flag === 'success' || flag === 'cancel' || gate.phase === 'confirming';
+      if (!skipGate && Date.now() >= (View.gateUntil || 0)) {
+        const ok = await parentGate();
+        if (gen !== renderGen) return;
+        if (!ok) { Screens.askGrownup(app); return; }
+      }
+      if (gen !== renderGen) return;
+      Screens.account(app, gate);
+    };
+    if (billingIsEntitled(known)) {
+      // Lessons stay on screen while a refresh checks the subscription.
+      Billing.gateState().then((gate) => {
+        if (gen !== renderGen || gate.entitled) return;
+        render();
+      }).catch(() => { Billing.row = null; });
+    } else {
+      app.append(h('div', { class: 'screen grown' }, h('div', { class: 'account-wrap' }, h('p', { class: 'g-note' }, 'One moment…'))));
+      let gate;
+      try { gate = await Billing.gateState(); }
+      catch (e) { gate = { phase: 'offline', entitled: false, user: knownUser, row: null, notice: 'Kwords couldn’t check the subscription. Check the connection and try again.' }; }
+      if (gen !== renderGen) return;
+      app.textContent = '';
+      if (!gate.entitled) { await openGate(gate); return; }
+    }
+  }
+  if (gen !== renderGen) return;
   if (!Kids.all().length && !grownRoute) { Screens.welcome(app); return; }
   if (grownRoute) {
     if (Date.now() >= (View.gateUntil || 0)) {
@@ -4038,6 +4667,7 @@ async function render() {
 
 function boot() {
   Store.load();
+  Auth.captureUrl();
   document.title = CONFIG.appName;
   const unlock = () => { Sound.unlock(); Speech.unlock(); };
   window.addEventListener('pointerdown', unlock, { once: true, capture: true });

@@ -1,0 +1,262 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  TRIAL_DAYS,
+  applySubscriptionEvent,
+  billingIsEntitled,
+  billingNormalizeCurrency,
+  buildCheckoutFields,
+  checkoutBlockReason,
+  checkoutReturnUrls,
+  shouldGrantTrial,
+  verifyStripeSignature,
+} from '../supabase/functions/_shared/billing.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const sql = fs.readFileSync(path.join(root, 'kwords-setup.sql'), 'utf8');
+
+function extractFunction(source, name) {
+  const start = source.indexOf('function ' + name + '(');
+  assert.notEqual(start, -1, name + ' missing from index.html');
+  let i = source.indexOf('{', start);
+  let depth = 0;
+  for (; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  throw new Error('unclosed ' + name);
+}
+
+function clientFn(name) {
+  return new Function(extractFunction(html, name) + '\nreturn ' + name + ';')();
+}
+
+const USER = '11111111-1111-4111-8111-111111111111';
+const future = new Date(Date.now() + 86400000).toISOString();
+const past = new Date(Date.now() - 86400000).toISOString();
+
+test('entitlement matches the copy in index.html', () => {
+  const client = clientFn('billingIsEntitled');
+  const rows = [
+    null,
+    { status: 'active', current_period_end: future },
+    { status: 'trialing', trial_end: future },
+    { status: 'trialing', current_period_end: future, trial_end: past },
+    { status: 'active', current_period_end: past },
+    { status: 'active' },
+    { status: 'past_due', current_period_end: future },
+    { status: 'canceled', current_period_end: future },
+    { status: 'unpaid' },
+    { status: 'paused' },
+    { status: 'incomplete' },
+    { status: 'none' },
+    { status: 'active', current_period_end: 'not-a-date' },
+  ];
+  for (const row of rows) {
+    assert.equal(client(row, 1_700_000_000_000), billingIsEntitled(row, 1_700_000_000_000), JSON.stringify(row));
+    assert.equal(client(row), billingIsEntitled(row), JSON.stringify(row));
+  }
+  assert.equal(billingIsEntitled({ status: 'active', current_period_end: future }), true);
+  assert.equal(billingIsEntitled({ status: 'trialing', current_period_end: future }), true);
+  assert.equal(billingIsEntitled({ status: 'past_due', current_period_end: future }), false);
+  const now = Date.parse(future);
+  assert.equal(billingIsEntitled({ status: 'active', current_period_end: future }, now), false);
+});
+
+test('currency is CAD only for Canada and matches the page', () => {
+  const client = clientFn('billingNormalizeCurrency');
+  const cases = [
+    ['cad', 'US', 'cad'],
+    ['USD', 'CA', 'usd'],
+    ['', 'CA', 'cad'],
+    ['', 'Canada', 'cad'],
+    ['', 'can', 'cad'],
+    ['', 'US', 'usd'],
+    ['', 'GB', 'usd'],
+    ['', '', 'usd'],
+    [null, null, 'usd'],
+  ];
+  for (const [currency, country, want] of cases) {
+    assert.equal(billingNormalizeCurrency(currency, country), want);
+    assert.equal(client(currency, country), want);
+  }
+  assert.throws(() => billingNormalizeCurrency('eur', 'CA'), /usd or cad/);
+});
+
+test('checkout session is a 30-day subscription that always collects a card', () => {
+  const urls = checkoutReturnUrls('https://words.example.com/app/index.html?x=1#/kid');
+  assert.equal(urls.success, 'https://words.example.com/app/index.html?checkout=success');
+  assert.equal(urls.cancel, 'https://words.example.com/app/index.html?checkout=cancel');
+  assert.throws(() => checkoutReturnUrls('javascript:alert(1)'), /https/);
+  assert.throws(() => checkoutReturnUrls('http://words.example.com/'), /https/);
+  assert.equal(
+    checkoutReturnUrls('http://localhost:8080/index.html').success,
+    'http://localhost:8080/index.html?checkout=success',
+  );
+
+  const first = buildCheckoutFields({
+    priceId: 'price_abc',
+    customerId: 'cus_abc',
+    userId: USER,
+    currency: 'cad',
+    successUrl: urls.success,
+    cancelUrl: urls.cancel,
+    trial: true,
+  });
+  assert.equal(first.mode, 'subscription');
+  assert.equal(first.currency, 'cad');
+  assert.equal(first.payment_method_collection, 'always');
+  assert.equal(first['adaptive_pricing[enabled]'], 'false');
+  assert.equal(first['subscription_data[trial_period_days]'], String(TRIAL_DAYS));
+  assert.equal(first['subscription_data[trial_settings][end_behavior][missing_payment_method]'], 'cancel');
+  assert.equal(first['line_items[0][price]'], 'price_abc');
+  assert.equal(first['metadata[supabase_user_id]'], USER);
+  assert.equal(first['subscription_data[metadata][supabase_user_id]'], USER);
+  assert.equal(TRIAL_DAYS, 30);
+
+  const again = buildCheckoutFields({
+    priceId: 'price_abc', customerId: 'cus_abc', userId: USER, currency: 'usd',
+    successUrl: urls.success, cancelUrl: urls.cancel, trial: false,
+  });
+  assert.equal(again['subscription_data[trial_period_days]'], undefined);
+  assert.equal(again.payment_method_collection, 'always');
+  assert.equal(shouldGrantTrial(null), true);
+  assert.equal(shouldGrantTrial({ status: 'incomplete' }), true);
+  assert.equal(shouldGrantTrial({ stripe_subscription_id: 'sub_123', status: 'canceled' }), false);
+});
+
+test('a second checkout is blocked while a subscription is open', () => {
+  assert.equal(checkoutBlockReason(null), null);
+  assert.match(checkoutBlockReason({ status: 'trialing', current_period_end: future }), /already has a subscription/);
+  assert.match(checkoutBlockReason({ status: 'past_due' }), /Manage billing/);
+  assert.match(checkoutBlockReason({ status: 'unpaid' }), /Manage billing/);
+  assert.equal(checkoutBlockReason({ status: 'canceled', stripe_subscription_id: 'sub_1' }), null);
+});
+
+test('webhook signature accepts v1 and rejects tampering, staleness, and v0', async () => {
+  const payload = JSON.stringify({ id: 'evt_1', type: 'customer.subscription.updated' });
+  const secret = 'whsec_test_secret_value';
+  const now = 1_700_000_000;
+  async function header(body, ts, extra = '') {
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(ts + '.' + body));
+    const hex = [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    return { hex, header: `t=${ts},v0=deadbeef,${extra}v1=${hex}` };
+  }
+  const good = await header(payload, now, 'secret=whsec_redacted,destination=we_123,payload=abcd,');
+  assert.equal((await verifyStripeSignature({ payload, header: good.header, secret, nowSec: now })).ok, true);
+  assert.equal((await verifyStripeSignature({ payload: payload + ' ', header: good.header, secret, nowSec: now })).ok, false);
+  assert.equal((await verifyStripeSignature({ payload, header: good.header, secret, nowSec: now + 301 })).reason, 'timestamp');
+  assert.equal((await verifyStripeSignature({ payload, header: `t=${now},v0=${good.hex}`, secret, nowSec: now })).ok, false);
+  assert.equal((await verifyStripeSignature({ payload, header: good.header, secret: 'whsec_other', nowSec: now })).ok, false);
+});
+
+test('subscription events write status and ignore stale or unrelated ones', () => {
+  const existing = { user_id: USER, status: 'trialing', last_event_created: 100, stripe_customer_id: 'cus_abc' };
+  const stale = applySubscriptionEvent({
+    existing,
+    event: {
+      created: 90,
+      type: 'customer.subscription.updated',
+      data: { object: { id: 'sub_1', customer: 'cus_abc', status: 'canceled', metadata: { supabase_user_id: USER } } },
+    },
+  });
+  assert.equal(stale.action, 'ignore');
+  assert.equal(stale.reason, 'stale');
+
+  const updated = applySubscriptionEvent({
+    existing,
+    event: {
+      created: 110,
+      type: 'customer.subscription.updated',
+      data: {
+        object: {
+          id: 'sub_1',
+          customer: 'cus_abc',
+          status: 'active',
+          currency: 'cad',
+          cancel_at_period_end: false,
+          trial_end: null,
+          metadata: { supabase_user_id: USER },
+          items: { data: [{ current_period_end: 1_700_086_400, price: { id: 'price_abc' } }] },
+        },
+      },
+    },
+  });
+  assert.equal(updated.action, 'upsert');
+  assert.equal(updated.userId, USER);
+  assert.equal(updated.patch.status, 'active');
+  assert.equal(updated.patch.currency, 'cad');
+  assert.equal(updated.patch.price_id, 'price_abc');
+  assert.equal(updated.patch.current_period_end, new Date(1_700_086_400 * 1000).toISOString());
+
+  const removed = applySubscriptionEvent({
+    existing,
+    event: {
+      created: 120,
+      type: 'customer.subscription.deleted',
+      data: { object: { id: 'sub_1', customer: 'cus_abc', status: 'canceled', metadata: { supabase_user_id: USER } } },
+    },
+  });
+  assert.equal(removed.patch.status, 'canceled');
+
+  const checkout = applySubscriptionEvent({
+    existing: { user_id: USER, status: 'active', last_event_created: 50 },
+    event: {
+      created: 130,
+      type: 'checkout.session.completed',
+      data: { object: { mode: 'subscription', customer: 'cus_abc', subscription: 'sub_1', client_reference_id: USER, currency: 'usd' } },
+    },
+  });
+  assert.equal(checkout.preserveStatus, true);
+  assert.equal(checkout.patch.status, undefined);
+  assert.equal(checkout.patch.last_event_created, undefined);
+
+  const firstCheckout = applySubscriptionEvent({
+    existing: null,
+    event: {
+      created: 10,
+      type: 'checkout.session.completed',
+      data: { object: { mode: 'subscription', customer: { id: 'cus_new' }, metadata: { supabase_user_id: USER } } },
+    },
+  });
+  assert.equal(firstCheckout.patch.status, 'incomplete');
+  assert.equal(firstCheckout.patch.stripe_customer_id, 'cus_new');
+
+  const deferred = applySubscriptionEvent({
+    existing: null,
+    event: { created: 10, type: 'customer.subscription.updated', data: { object: { id: 'sub_x', customer: 'cus_x', status: 'active' } } },
+  });
+  assert.equal(deferred.action, 'defer');
+  assert.equal(applySubscriptionEvent({
+    existing: null,
+    event: { created: 10, type: 'invoice.paid', data: { object: { id: 'in_1' } } },
+  }).reason, 'unhandled');
+});
+
+test('the committed app has no secrets and an empty config', () => {
+  assert.match(html, /supabaseUrl:\s*""/);
+  assert.match(html, /supabaseKey:\s*""/);
+  assert.doesNotMatch(html, /sk_(live|test)_/);
+  assert.doesNotMatch(html, /whsec_/);
+  assert.doesNotMatch(html, /rk_(live|test)_/);
+  assert.doesNotMatch(sql, /sk_(live|test)_/);
+  assert.doesNotMatch(sql, /whsec_/);
+  assert.match(sql, /CHANGE ME/);
+  assert.match(sql, /create table if not exists public\.subscriptions/);
+  assert.match(sql, /subscriptions_select_own/);
+  assert.match(sql, /auth\.uid\(\) = user_id/);
+  for (const name of ['kw_log_sessions', 'kw_delete_kid', 'kw_submit_feedback', 'kw_compare', 'kw_my_feedback', 'kw_board', 'kw_vote', 'kw_admin_report', 'kw_admin_update_feedback']) {
+    assert.match(sql, new RegExp('function public\\.' + name));
+  }
+  assert.match(html, /function billingGuessCountry\(/);
+  assert.match(html, /Screens\.account/);
+});
