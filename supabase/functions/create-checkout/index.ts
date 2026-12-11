@@ -28,16 +28,18 @@ Deno.serve(async (req) => {
     const user = await requireUser(req, supa);
     if (!user || !isUuid(user.id)) return json({ error: 'Sign in first.' }, 401);
     const body = await readJson(req);
+    if (body.plan === 'lifetime') {
+      return json({ error: 'Lifetime is no longer available. Choose monthly or yearly.' }, 400);
+    }
     const currency = billingNormalizeCurrency(body.currency, body.country);
     const urls = checkoutReturnUrls(body.returnUrl);
     const existing = await loadSubscription(supa, { userId: user.id });
     const blocked = checkoutBlockReason(existing);
     if (blocked) return json({ error: blocked }, 409);
 
-    const plan = body.plan === 'month' || body.plan === 'lifetime' ? body.plan : 'year';
+    const plan = body.plan === 'month' ? 'month' : 'year';
     const secret = stripeSecret();
     const priceId = priceForPlan(plan);
-    const lifetime = plan === 'lifetime';
     let customerId = existing && existing.stripe_customer_id;
     if (customerId && !/^cus_[A-Za-z0-9]+$/.test(customerId)) customerId = null;
     if (!customerId) {
@@ -58,8 +60,7 @@ Deno.serve(async (req) => {
       currency,
       successUrl: urls.success,
       cancelUrl: urls.cancel,
-      trial: lifetime ? false : shouldGrantTrial(existing),
-      lifetime,
+      trial: shouldGrantTrial(existing),
     }));
     if (!session.url) throw new Error('Stripe did not return a checkout link.');
     return json({ url: session.url });

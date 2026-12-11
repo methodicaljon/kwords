@@ -403,8 +403,8 @@ table.g-table{width:100%;border-collapse:collapse;font-size:14px}
 .banner{border-radius:14px;padding:12px 14px;background:#FFF6E0;border:1px solid #F4D58A;color:#6B4A00;font-size:15px}
 .banner.info{background:#EEF5FE;border-color:#C8DDF8;color:#1C4E8F}
 .account-wrap{width:100%;max-width:460px;margin:8px auto 24px;display:flex;flex-direction:column;gap:14px}
-.plan-choice{display:flex;gap:8px;flex-wrap:wrap}
-.plan-choice button{flex:1;min-width:150px;text-align:left;flex-direction:column;align-items:flex-start;gap:2px}
+.plan-choice{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.plan-choice button{min-width:0;width:100%;text-align:left;flex-direction:column;align-items:flex-start;gap:2px}
 .plan-choice button[aria-pressed="true"]{border-color:var(--c-kid);box-shadow:inset 0 0 0 1px var(--c-kid)}
 .plan-choice small{font-weight:400;color:var(--g-ink-2)}
 .auth-switch{background:none;border:0;padding:0;color:var(--c-kid);font-weight:700}
@@ -4084,7 +4084,7 @@ const Internal = {
       h('p', { class: 'sub' }, 'Comparisons, the feedback inbox, accounts and this report need Supabase. The full steps are in SETUP.md:'),
       h('ol', { class: 'steps-list' },
         h('li', null, 'Create a project at supabase.com. In kwords-setup.sql, change the owner passcode on the line marked CHANGE ME, then paste the whole file into the SQL editor and press Run.'),
-        h('li', null, 'Deploy the three edge functions and set the Stripe secret and webhook secret. New checkout uses the monthly, yearly, and lifetime prices in the billing code.'),
+        h('li', null, 'Deploy the three edge functions and set the Stripe secret and webhook secret. New checkout uses the monthly and yearly prices in the billing code.'),
         h('li', null, 'Paste the project URL and the publishable key into the KWORDS SETTINGS block at the top of index.html. Leave both empty to run offline with no accounts.')),
       h('p', { class: 'g-note' }, 'The publishable key is safe to put in a web page: the tables are locked and the app can only call the functions in the setup file.'),
       h('div', { style: { marginTop: '12px' } }, h('button', { class: 'g-btn primary', onclick: () => { body.textContent = ''; this.draw(body, sampleReport(), true); } }, 'Preview with sample data'))));
@@ -4319,12 +4319,12 @@ function billingSetCountry(id) {
 function billingPlan() {
   try {
     const saved = sessionStorage.getItem('kwords.plan');
-    if (saved === 'month' || saved === 'year' || saved === 'lifetime') return saved;
+    if (saved === 'month') return 'month';
   } catch (e) { /* private mode */ }
   return 'year';
 }
 function billingSetPlan(id) {
-  try { sessionStorage.setItem('kwords.plan', id === 'month' || id === 'lifetime' ? id : 'year'); } catch (e) { /* private mode */ }
+  try { sessionStorage.setItem('kwords.plan', id === 'month' ? 'month' : 'year'); } catch (e) { /* private mode */ }
 }
 function billingDate(iso) {
   const d = new Date(iso || '');
@@ -4344,7 +4344,6 @@ function billingPriceLabel(row) {
   const id = row && row.price_id;
   if (id === CHECKOUT_PRICE_IDS.year) return { each: 'a year', amount: '$39' };
   if (id === CHECKOUT_PRICE_IDS.legacy) return { each: 'each month', amount: '$19.99' };
-  if (id === CHECKOUT_PRICE_IDS.lifetime) return { each: '', amount: '$29' };
   return { each: 'each month', amount: '$6.99' };
 }
 function billingStatusLine(row) {
@@ -4647,7 +4646,7 @@ const Billing = {
     return data;
   },
   async openCheckout(plan) {
-    const choice = plan === 'month' || plan === 'lifetime' ? plan : 'year';
+    const choice = plan === 'month' ? 'month' : 'year';
     const currency = billingNormalizeCurrency(billingCountry() === 'CA' ? 'cad' : 'usd');
     const data = await this.postFunction('create-checkout', { plan: choice, currency, country: billingCountry(), returnUrl: Auth.pageUrl() });
     if (!data.url || !/^https:\/\//.test(data.url)) throw new Error('Checkout did not return a link.');
@@ -4895,8 +4894,7 @@ const Screens = {
       how,
       h('div', { class: 'land-steps', id: 'pricing' },
         h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Yearly · best value'), h('p', null, '$39 a year after a 30-day free trial.'))),
-        h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Monthly'), h('p', null, '$6.99 a month after a 30-day free trial.'))),
-        h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Lifetime · launch deal'), h('p', null, '$29 once. No trial and no monthly charge.')))),
+        h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Monthly'), h('p', null, '$6.99 a month after a 30-day free trial.')))),
       h('p', { class: 'land-note' }, 'Same numbers in CAD for Canada and USD everywhere else. A card is saved for the trial. Cancel any time before it ends.'),
       h('h2', { class: 'kid-title', style: { fontSize: '22px', margin: 0 } }, 'Questions'),
       faq,
@@ -5282,23 +5280,22 @@ const Screens = {
       const planCopy = {
         year: ['30 days free, then $39 a year.', 'The free trial was already used. $39 a year.'],
         month: ['30 days free, then $6.99 a month.', 'The free trial was already used. $6.99 a month.'],
-        lifetime: ['$29 once. No trial and no monthly charge.', '$29 once. No trial and no monthly charge.'],
       };
       const paintFine = () => {
         const money = country === 'CA' ? 'CAD' : 'USD';
-        const line = planCopy[plan][alreadySubscribed && plan !== 'lifetime' ? 1 : 0];
+        const line = planCopy[plan][alreadySubscribed ? 1 : 0];
         fine.textContent = line.replace(/\$/g, '$') + ` Billed in ${money}. A card is required today.`;
       };
       paintFine();
       const plans = h('div', { class: 'plan-choice', role: 'group', 'aria-label': 'Plan' });
-      [['year', 'Yearly', '$39 / year', 'Best value'], ['month', 'Monthly', '$6.99 / month', ''], ['lifetime', 'Lifetime', '$29 once', 'Launch deal']].forEach(([id, name, price, badge]) => {
+      [['year', 'Yearly', '$39 / year', 'Best value'], ['month', 'Monthly', '$6.99 / month', '']].forEach(([id, name, price, badge]) => {
         const b = h('button', { type: 'button', class: 'g-btn', 'aria-pressed': String(plan === id) }, h('b', null, name + (badge ? ' · ' + badge : '')), h('small', null, price));
         b.onclick = () => {
           plan = id;
           billingSetPlan(id);
           $$('button', plans).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
           paintFine();
-          if (typeof start !== 'undefined' && start) start.textContent = plan === 'lifetime' ? 'Get lifetime' : (alreadySubscribed ? 'Subscribe again' : 'Start free trial');
+          if (typeof start !== 'undefined' && start) start.textContent = alreadySubscribed ? 'Subscribe again' : 'Start free trial';
         };
         plans.append(b);
       });
@@ -5317,7 +5314,7 @@ const Screens = {
       const showErr = (text) => { err.hidden = !text; err.textContent = text || ''; };
 
       if (signedIn) {
-        const start = h('button', { class: 'g-btn primary', type: 'button' }, plan === 'lifetime' ? 'Get lifetime' : (alreadySubscribed ? 'Subscribe again' : 'Start free trial'));
+        const start = h('button', { class: 'g-btn primary', type: 'button' }, alreadySubscribed ? 'Subscribe again' : 'Start free trial');
         start.onclick = async () => {
           showErr('');
           start.disabled = true;
@@ -5326,7 +5323,7 @@ const Screens = {
         };
         paintPitch(true);
         card.append(
-          h('h2', null, plan === 'lifetime' ? 'Lifetime' : (alreadySubscribed ? 'Subscribe' : 'Start the free trial')),
+          h('h2', null, alreadySubscribed ? 'Subscribe' : 'Start the free trial'),
           h('p', { class: 'sub' }, gate.user.email),
           billingStatusLine(row) ? h('p', { class: 'g-note' }, billingStatusLine(row)) : null,
           h('div', { class: 'g-field' }, h('span', null, 'Plan'), plans),
