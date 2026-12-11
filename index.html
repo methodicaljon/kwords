@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#CFEAFB">
-<meta name="description" content="Your 3-year-old's first words, one a day. Hear it, spell it, say it. Five minutes a day. Ages 3–4. Ten words free.">
+<meta name="description" content="First words for ages 3–6, one a day. Hear it, spell it, say it. Five minutes a day for preschool & kindergarten. Ten words free.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Kwords">
 <meta property="og:url" content="https://getkwords.com/">
-<meta property="og:title" content="Your 3-year-old's first words, one a day">
-<meta property="og:description" content="Hear it, spell it, say it. Five minutes a day for ages 3–4. Ten words free, then from $6.99 a month. No ads. The name stays on the device.">
+<meta property="og:title" content="First words for ages 3–6, one a day">
+<meta property="og:description" content="Hear it, spell it, say it. Five minutes a day for preschool & kindergarten, ages 3–6. Ten words free, then from $6.99 a month. No ads. The name stays on the device.">
 <meta property="og:image" content="https://getkwords.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Your 3-year-old's first words, one a day">
-<meta name="twitter:description" content="Hear it, spell it, say it. Five minutes a day for ages 3–4. Ten words free.">
+<meta name="twitter:title" content="First words for ages 3–6, one a day">
+<meta name="twitter:description" content="Hear it, spell it, say it. Five minutes a day for ages 3–6. Ten words free.">
 <meta name="twitter:image" content="https://getkwords.com/og.png">
 <title>Kwords</title>
 <script>
@@ -606,7 +606,7 @@ code{background:#EEF1F5;border-radius:6px;padding:1px 6px;font-size:14px}
 <script>
 /* ---- 01-util.js ---- */
 'use strict';
-/* Kwords: word of the day for ages 3-4. Single-file app, no build step needed to host. */
+/* Kwords: word of the day for ages 3–6. Single-file app, no build step needed to host. */
 const APP_VERSION = '1.1.0';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -4860,7 +4860,7 @@ const Screens = {
       h('div', { html: logoSVG(66), style: { marginTop: '8px' } }),
       h('div', { class: 'sheet-card' },
         h('h1', { class: 'kid-title', style: { textAlign: 'left', fontSize: '28px', marginTop: 0 } }, 'Set up your child'),
-        h('p', { style: { margin: '0 0 18px', color: 'var(--ink-2)' } }, 'One new word a day, in about five minutes: listen to it, trace it with a finger or stylus, find its picture, then colour. Made for ages 3 and 4.'),
+        h('p', { style: { margin: '0 0 18px', color: 'var(--ink-2)' } }, 'One new word a day, in about five minutes: listen to it, trace it with a finger or stylus, find its picture, then colour. Made for preschool and kindergarten, ages\u00A03\u2060–\u20606.'),
         kidForm(null, { submitLabel: 'Start learning', onDone: () => go('#/kid') })),
       h('button', { class: 'grown-link', html: `${icon('lock', 18)}<span>Restore a backup or open settings</span>`, onclick: async () => { if (await parentGate()) go('#/grown/settings'); } }));
     scr.append(col);
@@ -4880,13 +4880,13 @@ const Screens = {
       how.append(h('div', { class: 'land-step' }, h('span', { class: 'emoji', 'aria-hidden': 'true' }, emoji), h('div', null, h('b', null, title), h('p', null, body))));
     });
     const faq = h('div', { class: 'faq', id: 'faq' });
-    [['What ages?', 'Made for ages 3 and 4. A path for ages 5–6 is coming.'], ['How long is a day?', 'About five minutes: hear the word, trace it, find the picture, spell it.'], ['Ads or accounts?', 'No ads. Ten words are free with no account. The child’s name stays on this device.']].forEach(([q, a]) => {
+    [['What ages?', 'Made for preschool and kindergarten, ages\u00A03\u2060–\u20606.'], ['How long is a day?', 'About five minutes: hear the word, trace it, find the picture, spell it.'], ['Ads or accounts?', 'No ads. Ten words are free with no account. The child’s name stays on this device.']].forEach(([q, a]) => {
       faq.append(h('details', null, h('summary', null, q), h('p', null, a)));
     });
     scr.append(h('div', { class: 'land-wrap' },
       h('div', { html: logoSVG(64), style: { marginTop: '8px' } }),
-      h('h1', { class: 'kid-title' }, 'Your 3-year-old’s first words, one a day'),
-      h('p', { class: 'land-lead' }, 'Hear it, spell it, say it. Five minutes a day. Ages 3–4.'),
+      h('h1', { class: 'kid-title' }, 'First words for ages\u00A03\u2060–\u20606, one a day'),
+      h('p', { class: 'land-lead' }, 'Hear it, spell it, say it. Five minutes a day. Preschool & kindergarten.'),
       h('button', { class: 'btn sun big block pulse', type: 'button', onclick: start }, 'Try 10 free words'),
       h('p', { class: 'land-note' }, 'No account needed.'),
       h('h2', { class: 'kid-title', style: { fontSize: '28px', margin: '12px 0 0' }, id: 'grownups' }, 'For grown-ups'),
