@@ -24,15 +24,14 @@ Supabase → **Authentication** → **Sign In / Providers** → **Email**:
 
 ## 3. Stripe prices
 
-Three prices on product `prod_VmUaR2wvYVKDxf`. Each is USD with a CAD currency option at the same number. Checkout asks for CAD in Canada and USD otherwise. It does not convert into a third currency.
+Two prices on product `prod_VmUaR2wvYVKDxf`. Each is USD with a CAD currency option at the same number. Checkout asks for CAD in Canada and USD otherwise. It does not convert into a third currency.
 
 | Plan | Amount | Price id | Checkout |
 | --- | --- | --- | --- |
 | Monthly | 6.99 | `price_1Ul3CpDWDXVUBixjLTEnxq7M` | subscription, 30-day trial |
 | Yearly | 39 | `price_1Ul3CsDWDXVUBixjfzj56cUv` | subscription, 30-day trial |
-| Lifetime | 29 | `price_1Ul3CtDWDXVUBixjcwgEKEbs` | one payment, no trial |
 
-The old 19.99 price `price_1UkvbHDWDXVUBixjqznikshY` stays for people already subscribed. New checkout does not offer it. The ids live in `supabase/functions/_shared/billing.mjs`. A paid lifetime row is `status: active` with that price id and no subscription id, which the app treats as premium.
+The lifetime price is archived. Checkout rejects `plan: lifetime`. Someone who already paid lifetime stays premium: `status: active`, price `price_1Ul3CtDWDXVUBixjcwgEKEbs`, and no subscription id. The old 19.99 price `price_1UkvbHDWDXVUBixjqznikshY` stays for people already subscribed. New checkout does not offer either of those.
 
 The live prices above are already created. Do not make another 19.99 price for new sign-ups.
 
@@ -104,7 +103,7 @@ Upload that file to the host.
 3. Card `4242 4242 4242 4242`, any future date, any CVC, any postal code.
 4. You should land back on Kwords with lessons unlocked. **For grown-ups → Settings → Manage billing** opens the cancel page.
 
-Canada is billed the same numbers in **CAD**. Every other choice is **USD**. Monthly and yearly include a 30-day trial. Lifetime is one payment of 29 and does not start a trial. The card is saved immediately on a trial and the first charge is when the trial ends. A second trial is not offered after a subscription has existed. A lifetime purchase stays premium. Canceling a subscription keeps access until the period ends; a failed payment locks lessons until the card is updated in Manage billing.
+Canada is billed the same numbers in **CAD**. Every other choice is **USD**. Monthly and yearly include a 30-day trial. The card is saved immediately and the first charge is when the trial ends. A second trial is not offered after a subscription has existed. A lifetime purchase that already happened stays premium. Canceling a subscription keeps access until the period ends; a failed payment locks lessons until the card is updated in Manage billing.
 
 ## Go live
 

@@ -276,6 +276,18 @@ test('subscription events write status and ignore stale or unrelated ones', () =
   }).reason, 'unhandled');
 });
 
+test('new checkout rejects lifetime before calling Stripe', () => {
+  const src = fs.readFileSync(path.join(root, 'supabase/functions/create-checkout/index.ts'), 'utf8');
+  const gate = src.indexOf("Lifetime is no longer available. Choose monthly or yearly.");
+  const stripe = src.indexOf('stripeRequest(');
+  assert.ok(gate > 0 && stripe > gate);
+  assert.doesNotMatch(html, /\$29/);
+  assert.doesNotMatch(html, /Get lifetime/);
+  assert.doesNotMatch(html, /Launch deal/);
+  assert.match(html, /\$39/);
+  assert.match(html, /\$6\.99/);
+});
+
 test('the committed app has the public project config and no Stripe secrets', () => {
   assert.match(html, /supabaseUrl:\s*"https:\/\/xfhfsldiewnumxbtypgl\.supabase\.co"/);
   assert.match(html, /supabaseKey:\s*"sb_publishable_/);
