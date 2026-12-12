@@ -176,8 +176,10 @@ img,svg{display:block}
 h1.kid-title{font-family:var(--f-display);font-weight:800;font-size:clamp(28px,7vw,40px);text-align:center;margin:6px 0}
 .sheet-card{background:var(--paper);border:3px solid var(--ink);border-radius:26px;box-shadow:var(--lift);padding:20px}
 .choice-row{display:flex;gap:10px;flex-wrap:wrap}
+.choice-row.ages{flex-wrap:nowrap;gap:6px}
 .choice{flex:1;min-width:90px;min-height:58px;border:3px solid var(--ink);border-radius:18px;background:var(--paper);
   font-family:var(--f-display);font-weight:800;font-size:22px;box-shadow:var(--lift-sm);padding:8px 12px}
+.choice-row.ages .choice{min-width:0;padding:6px 4px}
 .choice[aria-pressed="true"]{background:var(--sun)}
 .avatar-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .avatar-grid button{aspect-ratio:1;border-radius:50%;border:3px solid transparent;font-size:30px;display:grid;place-items:center;padding:0}
@@ -211,7 +213,8 @@ h1.kid-title{font-family:var(--f-display);font-weight:800;font-size:clamp(28px,7
 .prompt b{font-family:var(--f-body);font-weight:700;font-size:1.15em;color:var(--ink)}
 .lesson-bar{display:flex;align-items:flex-end;gap:12px;width:100%;max-width:760px;margin:12px auto 0}
 .listen-pic{font-size:clamp(120px,34vh,220px)}
-.listen-word{width:100%;max-width:640px}
+.listen-word{width:100%;max-width:640px;min-width:0}
+.listen-word .word-svg{width:100%;max-width:100%;height:auto}
 .trace-wrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:8px}
 .trace-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .trace-host{flex:1;min-height:220px;width:100%;position:relative}
@@ -229,14 +232,14 @@ h1.kid-title{font-family:var(--f-display);font-weight:800;font-size:clamp(28px,7
 .pick-card.right{background:#DDF6E6;border-color:#1F8A4C;box-shadow:0 5px 0 #1F8A4C}
 .pick-card.faded{opacity:.35}
 .review-tag{font-family:var(--f-display);font-weight:700;font-size:16px;color:var(--ink-2);background:var(--sky-3);border-radius:999px;padding:4px 12px}
-.build-pic{font-size:clamp(84px,22vh,130px)}
-.slots{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.slot{width:clamp(52px,14vw,74px);height:clamp(64px,17vw,88px);border-bottom:5px solid var(--rule-red);display:grid;place-items:center;
-  font-family:var(--f-body);font-weight:700;font-size:clamp(44px,12vw,64px);color:var(--ink);background:linear-gradient(to bottom,transparent 49%,var(--sky-3) 49%,var(--sky-3) 51%,transparent 51%)}
+.build-pic{font-size:clamp(72px,18vh,130px)}
+.slots{display:flex;gap:clamp(4px,1.5vw,10px);justify-content:center;flex-wrap:nowrap;width:100%;max-width:100%;min-width:0}
+.slot{flex:1 1 0;width:auto;min-width:0;max-width:74px;height:clamp(52px,14vw,88px);border-bottom:5px solid var(--rule-red);display:grid;place-items:center;
+  font-family:var(--f-body);font-weight:700;font-size:clamp(26px,8vw,64px);color:var(--ink);background:linear-gradient(to bottom,transparent 49%,var(--sky-3) 49%,var(--sky-3) 51%,transparent 51%)}
 .slot.next{background-color:#FFF5D6}
-.tiles-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px}
-.letter-tile{width:clamp(58px,15vw,80px);height:clamp(58px,15vw,80px);border:3px solid var(--ink);border-radius:18px;background:var(--sun);
-  box-shadow:var(--lift);font-family:var(--f-body);font-weight:700;font-size:clamp(36px,10vw,50px);display:grid;place-items:center;padding:0;
+.tiles-row{display:flex;gap:clamp(4px,1.4vw,12px);justify-content:center;flex-wrap:nowrap;width:100%;max-width:100%;min-width:0;margin-top:16px}
+.letter-tile{flex:1 1 0;width:auto;min-width:0;max-width:80px;aspect-ratio:1;height:auto;border:3px solid var(--ink);border-radius:18px;background:var(--sun);
+  box-shadow:var(--lift);font-family:var(--f-body);font-weight:700;font-size:clamp(20px,7.2vw,50px);display:grid;place-items:center;padding:0;
   transition:transform .07s, box-shadow .07s, opacity .2s}
 .letter-tile:nth-child(3n+2){background:#9ED0F5} .letter-tile:nth-child(3n){background:#B9EBC9}
 .letter-tile:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
@@ -537,8 +540,8 @@ table.g-table{width:100%;border-collapse:collapse;font-size:14px}
 .land-quick{padding:12px;display:flex;flex-direction:column;gap:8px}
 .land-quick .input{font-family:var(--f-display);font-weight:800;font-size:18px;text-align:center;min-height:48px;padding:8px 12px}
 .land-age-label{font-family:var(--f-display);font-weight:800;font-size:14px;color:var(--ink-2);text-align:center}
-.land-ages{display:flex;gap:8px}
-.land-ages .choice{min-width:0;flex:1;min-height:52px;font-size:22px;padding:6px 4px}
+.land-ages{display:flex;gap:6px}
+.land-ages .choice{min-width:0;flex:1;min-height:48px;font-size:22px;padding:4px 2px}
 .land-more{display:flex;flex-direction:column;gap:12px;padding-top:8px}
 .land-h2{font-family:var(--f-display);font-weight:800;font-size:26px;text-align:center;margin:0}
 .land-beats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -629,9 +632,9 @@ code{background:#EEF1F5;border-radius:6px;padding:1px 6px;font-size:14px}
   .listen-word{width:52%;max-width:420px}
   .find-grid{grid-template-columns:repeat(var(--n),min(30vh,170px));justify-content:center}
   .build-pic{font-size:15vh}
-  .slot{height:58px}
+  .slot{height:52px;max-width:64px}
   .tiles-row{margin-top:8px}
-  .letter-tile{width:58px;height:58px}
+  .letter-tile{max-width:54px;font-size:26px}
   .celebrate{gap:8px}
   .celebrate .stamp-wrap,.celebrate .stamp100{width:96px;height:96px}
   .big-title{font-size:40px}
@@ -834,7 +837,10 @@ function track(event) {
 
 /* ---------- curriculum ----------
    One sequence, worked through in order like a stack of worksheets.
-   A child only moves on after finishing the word in front of them. */
+   A child only moves on after finishing the word in front of them.
+   Ages 3 and 4 start on Level 1 (3-letter words), same lists as before.
+   Age 5 starts on Level 2 (4-letter words). Age 6 starts on Level 3
+   (5-letter words and friendly blends). */
 const LEVELS = [
   { id: 1, name: 'Level 1', note: '3-letter words', words: [
     ['cat', '🐱'], ['dog', '🐶'], ['sun', '☀️'], ['pig', '🐷'], ['hat', '🎩'], ['bus', '🚌'], ['cup', '🥤'], ['bed', '🛏️'],
@@ -844,17 +850,17 @@ const LEVELS = [
     ['jam', '🍯'], ['jet', '🛩️'], ['jar', '🫙'], ['vet', '🩺'], ['zip', '🤐'], ['zoo', '🦒'], ['mix', '🥣'], ['toy', '🧸'], ['sky', '🌤️'], ['six', '6️⃣'],
   ] },
   { id: 2, name: 'Level 2', note: '4-letter words', words: [
-    ['fish', '🐟'], ['frog', '🐸'], ['duck', '🦆'], ['bear', '🐻'], ['lion', '🦁'], ['bird', '🐦'], ['goat', '🐐'], ['crab', '🦀'],
-    ['moon', '🌙'], ['star', '⭐'], ['tree', '🌳'], ['cake', '🎂'], ['ball', '⚽'], ['book', '📖'], ['boat', '⛵'], ['kite', '🪁'],
+    ['star', '⭐'], ['frog', '🐸'], ['duck', '🦆'], ['bear', '🐻'], ['fish', '🐟'], ['cake', '🎂'], ['bird', '🐦'], ['boat', '⛵'],
+    ['moon', '🌙'], ['tree', '🌳'], ['lion', '🦁'], ['goat', '🐐'], ['crab', '🦀'], ['ball', '⚽'], ['book', '📖'], ['kite', '🪁'],
     ['milk', '🥛'], ['bell', '🔔'], ['drum', '🥁'], ['sock', '🧦'], ['shoe', '👟'], ['rain', '🌧️'], ['corn', '🌽'], ['pear', '🍐'],
     ['leaf', '🍃'], ['ship', '🚢'], ['bike', '🚲'], ['gift', '🎁'], ['deer', '🦌'], ['hand', '✋'], ['vase', '🏺'],
   ] },
   { id: 3, name: 'Level 3', note: '5-letter words', words: [
-    ['apple', '🍎'], ['horse', '🐴'], ['zebra', '🦓'], ['tiger', '🐯'], ['whale', '🐳'], ['snake', '🐍'], ['sheep', '🐑'], ['mouse', '🐭'],
-    ['panda', '🐼'], ['koala', '🐨'], ['camel', '🐫'], ['chick', '🐤'], ['house', '🏠'], ['train', '🚂'], ['plane', '✈️'], ['truck', '🚚'],
-    ['bread', '🍞'], ['grape', '🍇'], ['lemon', '🍋'], ['cloud', '☁️'], ['chair', '🪑'], ['clock', '⏰'], ['crown', '👑'], ['heart', '❤️'],
-    ['robot', '🤖'], ['pizza', '🍕'], ['shell', '🐚'], ['snail', '🐌'], ['shark', '🦈'], ['juice', '🧃'],
-    ['queen', '👸'], ['quilt', '🧵'], ['quack', '🐥'],
+    ['apple', '🍎'], ['train', '🚂'], ['smile', '😊'], ['plant', '🌱'], ['whale', '🐳'], ['cloud', '☁️'], ['tiger', '🐯'], ['bread', '🍞'],
+    ['chair', '🪑'], ['spark', '✨'], ['horse', '🐴'], ['zebra', '🦓'], ['snake', '🐍'], ['sheep', '🐑'], ['mouse', '🐭'], ['panda', '🐼'],
+    ['koala', '🐨'], ['camel', '🐫'], ['chick', '🐤'], ['house', '🏠'], ['plane', '✈️'], ['truck', '🚚'], ['grape', '🍇'], ['lemon', '🍋'],
+    ['clock', '⏰'], ['crown', '👑'], ['heart', '❤️'], ['robot', '🤖'], ['pizza', '🍕'], ['shell', '🐚'], ['snail', '🐌'], ['shark', '🦈'],
+    ['juice', '🧃'], ['queen', '👸'], ['quilt', '🧵'], ['quack', '🐥'],
   ] },
   { id: 4, name: 'Level 4', note: '6-letter words', words: [
     ['rabbit', '🐰'], ['monkey', '🐵'], ['turtle', '🐢'], ['parrot', '🦜'], ['rocket', '🚀'], ['banana', '🍌'], ['cookie', '🍪'], ['flower', '🌸'],
@@ -865,6 +871,22 @@ const WORDS = LEVELS.flatMap((l) => l.words.map(([w, e]) => ({ w, e, level: l.id
 WORDS.forEach((x, i) => { x.i = i; });
 const WORD_INDEX = Object.fromEntries(WORDS.map((x) => [x.w, x]));
 const levelStart = (id) => Math.max(0, WORDS.findIndex((x) => x.level === id));
+
+/* Ages 3 and 4 stay on 3-letter words. Age 5 starts at 4 letters, age 6 at 5. */
+function kidAge(age) {
+  const n = Number(age);
+  return n === 3 || n === 5 || n === 6 ? n : 4;
+}
+function levelForAge(age) {
+  const n = kidAge(age);
+  if (n === 6) return 3;
+  if (n === 5) return 2;
+  return 1;
+}
+function previewLevel(kid) {
+  const id = kid && Number(kid.level);
+  return id >= 1 && LEVELS.some((l) => l.id === id) ? id : levelForAge(kid && kid.age);
+}
 
 /* words that have a matching colouring page */
 const WORD_PAGE = { cat: 'cat', cow: 'cow', pig: 'pig', duck: 'duck', lion: 'lion', owl: 'owl', fish: 'fish', whale: 'whale',
@@ -1003,8 +1025,9 @@ const Kids = {
   active() { return this.get(Store.d.activeKid) || Store.d.kids[0] || null; },
   setActive(id) { Store.d.activeKid = id; Store.save(); },
   add({ name, age, avatar, level }) {
-    const kid = { id: uuid(), name: String(name || 'Me').trim().slice(0, 24) || 'Me', age: age === 3 ? 3 : 4, avatar: avatar || AVATARS[0][0],
-      level: level || 1, traceMode: 'auto', createdAt: Date.now() };
+    const years = kidAge(age);
+    const kid = { id: uuid(), name: String(name || 'Me').trim().slice(0, 24) || 'Me', age: years, avatar: avatar || AVATARS[0][0],
+      level: level || levelForAge(years), traceMode: 'auto', createdAt: Date.now() };
     Store.d.kids.push(kid);
     Store.ensureProgress(kid);
     Store.d.activeKid = kid.id;
@@ -1014,8 +1037,10 @@ const Kids = {
   },
   update(id, patch) {
     const kid = this.get(id); if (!kid) return;
-    const ageChanged = patch.age && patch.age !== kid.age;
-    Object.assign(kid, patch);
+    const next = Object.assign({}, patch);
+    if (next.age != null) next.age = kidAge(next.age);
+    const ageChanged = next.age && next.age !== kid.age;
+    Object.assign(kid, next);
     if (patch.level) {
       const p = Store.ensureProgress(kid);
       const learned = Stats.learnedSet(kid);
@@ -1205,7 +1230,7 @@ const Stats = {
    The ?v= on each file is there so a phone does not keep an old recording.
    A child's name is never spoken and never sent to the fallback voice. */
 const Speech = (() => {
-  const AUDIO_V = '13';
+  const AUDIO_V = '14';
   const synth = window.speechSynthesis || null;
   const audio = new Audio();
   const unlocker = new Audio();
@@ -2065,7 +2090,8 @@ class Tracer {
 /* ---------- the daily worksheet ----------
    Small steps, same order every day: listen, warm up, trace, find, build, celebrate.
    Age 3: trace the first letter, pick from 2 pictures, no word building.
-   Age 4: trace every letter, pick from 3 pictures, build the word from letter tiles. */
+   Ages 4, 5 and 6: trace every letter, pick from 3 pictures, build the word.
+   Age 5 builds 4-letter words. Age 6 builds 5-letter words and blends. */
 const FACE_GUY = `<svg viewBox="0 0 60 60" width="54" height="54" aria-hidden="true"><circle cx="30" cy="34" r="17" fill="#F6CFAE" stroke="#26315C" stroke-width="2.6"/><path d="M12.5 31c-.5-11 6.5-18 17.5-18s18 7 17.5 18c-3-4.5-8-7.5-13-7.5-3 2.5-8 3.5-14 2.5-3 1-6 2.6-8 5z" fill="#6B4430" stroke="#26315C" stroke-width="2.6" stroke-linejoin="round"/><circle cx="24" cy="35" r="2.3" fill="#26315C"/><circle cx="36" cy="35" r="2.3" fill="#26315C"/><path d="M24 42c3.2 3 8.8 3 12 0" fill="none" stroke="#26315C" stroke-width="2.6" stroke-linecap="round"/></svg>`;
 const FACE_GIRL = `<svg viewBox="0 0 60 60" width="54" height="54" aria-hidden="true"><circle cx="9" cy="34" r="7.5" fill="#D9792B" stroke="#26315C" stroke-width="2.6"/><circle cx="51" cy="34" r="7.5" fill="#D9792B" stroke="#26315C" stroke-width="2.6"/><circle cx="30" cy="34" r="17" fill="#F6CFAE" stroke="#26315C" stroke-width="2.6"/><path d="M12.8 32c0-11 7-18.5 17.2-18.5S47.2 21 47.2 32c-4-2-7.5-5.5-9.5-9.5-4 4-11 6.5-19 6-2 1.2-4 2.4-5.9 3.5z" fill="#D9792B" stroke="#26315C" stroke-width="2.6" stroke-linejoin="round"/><path d="M27 12l-5-4v8zM33 12l5-4v8z" fill="#FF6FAE" stroke="#26315C" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="35" r="2.3" fill="#26315C"/><circle cx="36" cy="35" r="2.3" fill="#26315C"/><path d="M24 42c3.2 3 8.8 3 12 0" fill="none" stroke="#26315C" stroke-width="2.6" stroke-linecap="round"/></svg>`;
 const STAMP_100 = `<svg class="stamp100" viewBox="0 0 120 120" aria-label="100"><defs><filter id="inky"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="1" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter></defs><g filter="url(#inky)" fill="none" stroke="#E3404C"><circle cx="60" cy="60" r="53" stroke-width="6"/><circle cx="60" cy="60" r="44" stroke-width="2.4"/><text x="60" y="76" text-anchor="middle" font-family="Grandstander, system-ui, sans-serif" font-weight="800" font-size="46" fill="#E3404C" stroke="none">100</text></g></svg>`;
@@ -2103,7 +2129,7 @@ const Lesson = {
       // if the hash change reloads the page. A finished step stays put until
       // Next word or the trial button.
       const kid = !this.s && tasteLocked() && !FreePlay.blocked() ? Kids.active() : null;
-      const word = kid ? (nextLevel1Word(kid) || WORDS[levelStart(1)] || WORDS[0]) : null;
+      const word = kid ? (nextPreviewWord(kid) || WORDS[levelStart(previewLevel(kid))] || WORDS[0]) : null;
       if (kid && word) this.prepare(kid, word);
       else { this.s = null; go('#/kid', true); return; }
     }
@@ -2116,7 +2142,7 @@ const Lesson = {
     this.nextBtn = h('button', { class: 'btn leaf big', 'aria-label': 'Next', html: icon('next', 34), disabled: true, onclick: () => this.next() });
     root.append(this.root);
     const top = h('div', { class: 'lesson-top' }, closeBtn, this.dots, replay);
-    const place = !s.practice && s.word.level === 1 ? freePreviewPlace(s.word) : null;
+    const place = !s.practice && isFreePreviewWord(s.kid, s.word) ? freePreviewPlace(s.word, s.kid) : null;
     if (place) top.append(previewProgress(place.n, place.total, 'current'));
     this.root.append(
       top,
@@ -2414,7 +2440,7 @@ const Lesson = {
     if (t >= 0.85 && ft && be <= 1) stars = 3;
     else if (t >= 0.7 && (ft || be <= 2)) stars = 2;
     const seconds = Math.min(1800, (performance.now() - s.t0) / 1000);
-    const countNew = !s.practice && s.word.level === 1 && tasteLocked() && !Stats.learnedSet(s.kid).has(s.word.w);
+    const countNew = !s.practice && isFreePreviewWord(s.kid, s.word) && !Stats.learnedSet(s.kid).has(s.word.w);
     const { sticker } = Plan.complete(s.kid, s.word, { practice: s.practice, stars, trace, firstTry: s.firstTry, buildErrors: s.buildErrors, seconds });
     if (countNew) s.freeCount = FreePlay.recordDistinct(s.word.w);
     this.celebrate({ stars, sticker });
@@ -2428,9 +2454,9 @@ const Lesson = {
     const stampWrap = h('div', { class: 'stamp-wrap', html: STAMP_100 });
     const buttons = h('div', { class: 'row' });
     const done = (hash) => { Speech.cancel(); ov.remove(); this.s = null; go(hash); };
-    const freeWord = !s.practice && s.word.level === 1 && tasteLocked();
+    const freeWord = !s.practice && isFreePreviewWord(kid, word);
     const askSignup = freeWord && FreePlay.blocked();
-    const place = freeWord ? freePreviewPlace(word) : null;
+    const place = freeWord ? freePreviewPlace(word, kid) : null;
     if (askSignup) {
       buttons.append(h('button', { class: 'btn sun big pulse trial-go', type: 'button', onclick: () => {
         Speech.cancel();
@@ -4071,13 +4097,28 @@ function kidForm(kid, { onDone, submitLabel = 'Save' } = {}) {
   const st = kid ? Stats.forKid(kid) : null;
   const data = { name: kid ? kid.name : '', age: kid ? kid.age : 4, avatar: kid ? kid.avatar : AVATARS[0][0], level: kid ? kid.level || 1 : 1, traceMode: kid ? kid.traceMode || 'auto' : 'auto' };
   const name = h('input', { class: 'input', maxlength: 24, placeholder: 'First name or nickname', 'aria-label': 'Child’s name', autocomplete: 'off', value: data.name });
-  const choiceRow = (opts, key) => {
-    const row = h('div', { class: 'choice-row' });
-    opts.forEach(([v, label]) => {
-      const b = h('button', { type: 'button', class: 'choice', 'aria-pressed': String(data[key] === v) }, label);
-      b.onclick = () => { data[key] = v; $$('button', row).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); Sound.tick(); };
-      row.append(b);
-    });
+  const rows = {};
+  const choiceRow = (opts, key, className) => {
+    const row = h('div', { class: 'choice-row' + (className ? ' ' + className : '') });
+    const paint = () => {
+      row.textContent = '';
+      opts.forEach(([v, label, aria]) => {
+        const b = h('button', { type: 'button', class: 'choice', 'aria-pressed': String(data[key] === v), 'aria-label': aria || label }, label);
+        b.onclick = () => {
+          data[key] = v;
+          if (key === 'age' && (!st || st.words === 0)) {
+            data.level = levelForAge(v);
+            if (rows.level) rows.level.paint();
+          }
+          paint();
+          Sound.tick();
+        };
+        row.append(b);
+      });
+    };
+    row.paint = paint;
+    rows[key] = row;
+    paint();
     return row;
   };
   const avatars = h('div', { class: 'avatar-grid', role: 'group', 'aria-label': 'Pick an animal' });
@@ -4089,11 +4130,11 @@ function kidForm(kid, { onDone, submitLabel = 'Save' } = {}) {
   const err = h('p', { class: 'g-note', role: 'status', style: { color: 'var(--stamp)', margin: '0 0 10px' } });
   const form = h('form', { novalidate: true },
     h('label', { class: 'field' }, h('span', null, 'Name'), name),
-    h('div', { class: 'field' }, h('span', null, 'Age'), choiceRow([[3, '3 years'], [4, '4 years']], 'age')),
+    h('div', { class: 'field' }, h('span', null, 'Age'), choiceRow([[3, '3', '3 years'], [4, '4', '4 years'], [5, '5', '5 years'], [6, '6', '6 years']], 'age', 'ages')),
     h('div', { class: 'field' }, h('span', null, 'Pick an animal'), avatars),
     (!st || st.words === 0) ? h('div', { class: 'field' }, h('span', null, 'Start with'), choiceRow([[1, '3 letters'], [2, '4 letters'], [3, '5 letters']], 'level')) : null,
     kid ? h('div', { class: 'field' }, h('span', null, 'Tracing'), choiceRow([['auto', 'By age'], ['first', 'First letter'], ['each', 'Each letter'], ['word', 'Whole word']], 'traceMode'),
-      h('small', { style: { color: 'var(--ink-2)' } }, 'By age: first letter at 3, each letter at 4. Whole word works best on a tablet.')) : null,
+      h('small', { style: { color: 'var(--ink-2)' } }, 'By age: first letter at 3, each letter from 4. Whole word works best on a tablet.')) : null,
     err,
     h('button', { class: 'btn sun block', type: 'submit' }, submitLabel));
   form.onsubmit = (e) => {
@@ -4124,7 +4165,7 @@ function kidFormModal(kid) {
 
 /* ---- 14-internal.js ---- */
 /* ---------- internal report for the site owner ---------- */
-const AGE_COLORS = { 3: '#2a78d6', 4: '#eb6834', 5: '#1baf7a' };
+const AGE_COLORS = { 3: '#2a78d6', 4: '#eb6834', 5: '#1baf7a', 6: '#6250d6' };
 const Internal = {
   pass: null,
   render(root) {
@@ -4328,8 +4369,8 @@ function sampleReport() {
 /* ---- 14b-billing.js ---- */
 /* ---------- accounts and subscription ----------
    Empty KWORDS_CONFIG: this whole block stays idle and lessons work offline.
-   With Supabase filled in, a new child still plays 3 free Level 1 words
-   before any account. Finishing the third word opens the grown-up gate,
+   With Supabase filled in, a new child still plays 3 free words for their
+   age before any account. Finishing the third word opens the grown-up gate,
    then the 30-day trial. Active and trialing accounts skip the gate.
    Same entitlement rules as supabase/functions/_shared/billing.mjs. */
 function billingIsEntitled(row, now) {
@@ -4784,7 +4825,7 @@ function comingSoonList() {
 }
 const PLAY_MORE_SVG = `<svg viewBox="0 0 280 170" aria-hidden="true"><circle cx="34" cy="34" r="13" fill="#6EC3F4" stroke="#26315C" stroke-width="2.6"/><circle cx="52" cy="28" r="10" fill="#6EC3F4" stroke="#26315C" stroke-width="2.6"/><circle cx="20" cy="30" r="7" fill="#6EC3F4" stroke="#26315C" stroke-width="2.6"/><ellipse cx="64" cy="86" rx="26" ry="34" fill="#FF9CC8" stroke="#26315C" stroke-width="3.2"/><path d="M56 116l8 10 8-10" fill="#FF9CC8" stroke="#26315C" stroke-width="3" stroke-linejoin="round"/><path d="M72 126c8 8 4 16-2 24" fill="none" stroke="#26315C" stroke-width="3" stroke-linecap="round"/><path d="M214 40l7 14 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#4CC27A" stroke="#26315C" stroke-width="3" stroke-linejoin="round"/><circle cx="164" cy="96" r="52" fill="#FFC43D" stroke="#26315C" stroke-width="3.4"/><circle cx="146" cy="86" r="6" fill="#26315C"/><circle cx="182" cy="86" r="6" fill="#26315C"/><path d="M144 110c8 12 32 12 40 0" fill="none" stroke="#26315C" stroke-width="3.4" stroke-linecap="round"/><ellipse cx="130" cy="102" rx="8" ry="5" fill="#F37370"/><ellipse cx="198" cy="102" rx="8" ry="5" fill="#F37370"/></svg>`;
 
-/* Signed-out free play: 3 different Level 1 words, then one more each time a grown-up says not now. */
+/* Signed-out free play: 3 words from the child's age list, then one more each time a grown-up says not now. */
 const FreePlay = {
   LIMIT: 3,
   KEY: 'kwords.freeWords',
@@ -4833,9 +4874,12 @@ const FreePlay = {
     this.write();
   },
 };
-/* Where this Level 1 word sits in the 3-word preview. Null once the preview is over. */
-function freePreviewPlace(word) {
-  if (!word || word.level !== 1 || !tasteLocked()) return null;
+/* Where this word sits in the 3-word preview for the child's age. Null once the preview is over. */
+function isFreePreviewWord(kid, word) {
+  return !!(word && kid && tasteLocked() && word.level === previewLevel(kid));
+}
+function freePreviewPlace(word, kid) {
+  if (!isFreePreviewWord(kid, word)) return null;
   const state = FreePlay.read();
   const seenAt = state.seen.indexOf(word.w);
   const n = seenAt >= 0 ? seenAt + 1 : state.done + 1;
@@ -4863,9 +4907,10 @@ function previewProgress(n, total, mode) {
   row.append(h('span', { class: 'preview-label' }, label), track, stars);
   return row;
 }
-function nextLevel1Word(kid) {
-  const start = levelStart(1);
-  const level = LEVELS.find((l) => l.id === 1);
+function nextPreviewWord(kid) {
+  const id = previewLevel(kid);
+  const start = levelStart(id);
+  const level = LEVELS.find((l) => l.id === id);
   const end = start + (level ? level.words.length : 0);
   const learned = Stats.learnedSet(kid);
   for (let i = start; i < end; i++) if (!learned.has(WORDS[i].w)) return WORDS[i];
@@ -4943,16 +4988,18 @@ function tasteLocked() {
 function startFreeLesson(kid) {
   if (!FreePlay.done()) track('level1_start');
   Kids.setActive(kid.id);
-  const word = nextLevel1Word(kid) || WORDS[levelStart(kid.level || 1)] || WORDS[0];
+  const word = nextPreviewWord(kid) || WORDS[levelStart(previewLevel(kid))] || WORDS[0];
   Lesson.begin(kid, word);
 }
 /* First tap from the landing page. A blank name still starts Word #1.
-   Ages 5 and 6 use the age-4 lesson (each letter, then build). Age 3 stays easier. */
+   Age 3 stays on the easier lesson. Ages 4, 5 and 6 trace each letter, then build.
+   Age 5 starts on 4-letter words. Age 6 starts on 5-letter words. */
 const FIRST_WORD_NAME = 'Buddy';
 function beginFirstWord(name, age) {
   const typed = String(name || '').trim().slice(0, 24);
+  const years = kidAge(age);
   if (typed) track('name_entered');
-  const kid = Kids.add({ name: typed || FIRST_WORD_NAME, age: Number(age) === 3 ? 3 : 4, avatar: AVATARS[0][0], level: 1 });
+  const kid = Kids.add({ name: typed || FIRST_WORD_NAME, age: years, avatar: AVATARS[0][0], level: levelForAge(years) });
   startFreeLesson(kid);
 }
 
@@ -4995,7 +5042,7 @@ const Screens = {
       go('#/');
     };
     const ages = h('div', { class: 'land-ages', role: 'group', 'aria-label': 'Age' });
-    [[3, '3', '3 years'], [4, '4–6', '4 to 6 years']].forEach(([n, label, aria]) => {
+    [[3, '3', '3 years'], [4, '4', '4 years'], [5, '5', '5 years'], [6, '6', '6 years']].forEach(([n, label, aria]) => {
       const b = h('button', { type: 'button', class: 'choice', 'aria-pressed': String(n === age), 'aria-label': aria }, label);
       b.onclick = () => {
         age = n;

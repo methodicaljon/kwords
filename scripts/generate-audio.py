@@ -74,8 +74,8 @@ def slug(text):
 def words():
     section = HTML.split('const LEVELS', 1)[1].split('const WORDS', 1)[0]
     found = re.findall(r"\['([a-z]+)',", section)
-    if len(found) != 120:
-        sys.exit(f'expected 120 words, found {len(found)}')
+    if len(found) != 123:
+        sys.exit(f'expected 123 words, found {len(found)}')
     return found
 
 
