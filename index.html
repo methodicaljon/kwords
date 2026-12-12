@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#CFEAFB">
-<meta name="description" content="First words for ages 3–6, one a day. Hear it, spell it, say it. Five minutes a day for preschool & kindergarten. Ten words free.">
+<meta name="description" content="Your kid's first words, one a day. Ages 3–6. Hear it, spell it, say it. Try 10 words free, no signup.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Kwords">
 <meta property="og:url" content="https://getkwords.com/">
-<meta property="og:title" content="First words for ages 3–6, one a day">
-<meta property="og:description" content="Hear it, spell it, say it. Five minutes a day for preschool & kindergarten, ages 3–6. Ten words free, then from $6.99 a month. No ads. The name stays on the device.">
+<meta property="og:title" content="Your kid's first words, one a day">
+<meta property="og:description" content="Ages 3–6. Hear it, spell it, say it. Try 10 words free, no signup. Five minutes a day, then $6.99 a month or $39 a year after a 30-day free trial.">
 <meta property="og:image" content="https://getkwords.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="First words for ages 3–6, one a day">
-<meta name="twitter:description" content="Hear it, spell it, say it. Five minutes a day for ages 3–6. Ten words free.">
+<meta name="twitter:title" content="Your kid's first words, one a day">
+<meta name="twitter:description" content="Ages 3–6. Hear it, spell it, say it. Try 10 words free, no signup.">
 <meta name="twitter:image" content="https://getkwords.com/og.png">
 <title>Kwords</title>
 <script>
@@ -496,16 +496,33 @@ table.g-table{width:100%;border-collapse:collapse;font-size:14px}
 .soon{background:#fff;border:3px dashed var(--ink);border-radius:18px;padding:12px 14px}
 .soon b{font-family:var(--f-display);font-size:18px}
 .soon p{margin:4px 0 0;color:var(--ink-2);font-weight:700}
-.land{align-items:center}
-.land-wrap{width:min(440px,100%);display:flex;flex-direction:column;gap:16px;padding-bottom:28px}
-.land h1{font-size:clamp(34px,9vw,48px);line-height:1.05;margin:0;text-align:center}
-.land-lead{margin:0;text-align:center;font-weight:700;font-size:18px;color:#2E3A66}
-.land-note{margin:0;text-align:center;font-weight:700;color:var(--ink-2)}
+.land{align-items:center;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:env(safe-area-inset-bottom)}
+.land-wrap{width:min(440px,100%);display:flex;flex-direction:column;gap:0;padding-bottom:28px}
+.land-hero{
+  min-height:calc(100dvh - max(8px, env(safe-area-inset-top)) - env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;justify-content:center;gap:10px;
+  width:100%;margin:0;padding:2px 0 8px;
+}
+.land h1{font-size:clamp(30px,8.2vw,34px);line-height:1.05;margin:0;text-align:center;text-wrap:balance}
+.land-lead{margin:0;text-align:center;font-weight:700;font-size:16px;line-height:1.35;color:#2E3A66}
+.land-quick .input::placeholder{color:var(--ink-2);opacity:1}
+.land-hint{margin:0;text-align:center;font-weight:700;font-size:14px;line-height:1.3;color:var(--ink-2)}
+.land-note{margin:0;text-align:center;font-weight:700;font-size:16px;line-height:1.35;color:var(--ink-2)}
+.btn.land-cta{font-size:clamp(22px,6.2vw,28px);min-height:68px;padding:12px 16px;border-radius:22px}
+.land-quick{padding:12px;display:flex;flex-direction:column;gap:8px}
+.land-quick .input{font-family:var(--f-display);font-weight:800;font-size:18px;text-align:center;min-height:48px;padding:8px 12px}
+.land-age-label{font-family:var(--f-display);font-weight:800;font-size:14px;color:var(--ink-2);text-align:center}
+.land-ages{display:flex;gap:8px}
+.land-ages .choice{min-width:0;flex:1;min-height:52px;font-size:22px;padding:6px 4px}
+.land-more{display:flex;flex-direction:column;gap:12px;padding-top:8px}
+.land-h2{font-family:var(--f-display);font-weight:800;font-size:26px;text-align:center;margin:0}
+.land-beats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.land-beat{background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:var(--lift-sm);padding:12px 6px;text-align:center;font-family:var(--f-display);font-weight:800;font-size:15px;line-height:1.2}
 .land-steps{display:flex;flex-direction:column;gap:10px}
 .land-step{display:flex;gap:12px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:12px;box-shadow:var(--lift-sm)}
 .land-step .emoji{font-size:36px;width:52px;text-align:center}
 .land-step b{font-family:var(--f-display);font-size:18px}
-.land-step p{margin:2px 0 0;font-weight:700;color:var(--ink-2)}
+.land-step p{margin:2px 0 0;font-weight:700;font-size:15px;color:var(--ink-2)}
 .land-price{background:#fff;border:3px solid var(--ink);border-radius:22px;padding:16px;box-shadow:var(--lift);text-align:center}
 .land-price b{font-family:var(--f-display);font-size:32px}
 .faq{display:flex;flex-direction:column;gap:8px}
@@ -4851,6 +4868,15 @@ function startFreeLesson(kid) {
   const word = nextLevel1Word(kid) || WORDS[levelStart(kid.level || 1)] || WORDS[0];
   Lesson.begin(kid, word);
 }
+/* First tap from the landing page. A blank name still starts Word #1.
+   Ages 5 and 6 use the age-4 lesson (each letter, then build). Age 3 stays easier. */
+const FIRST_WORD_NAME = 'Buddy';
+function beginFirstWord(name, age) {
+  const typed = String(name || '').trim().slice(0, 24);
+  if (typed) track('name_entered');
+  const kid = Kids.add({ name: typed || FIRST_WORD_NAME, age: Number(age) === 3 ? 3 : 4, avatar: AVATARS[0][0], level: 1 });
+  startFreeLesson(kid);
+}
 
 const Screens = {
   welcome(root) {
@@ -4868,71 +4894,70 @@ const Screens = {
   },
   landing(root) {
     const scr = h('div', { class: 'screen kid learn-screen land' });
-    const start = () => go('#/start');
+    const name = h('input', {
+      class: 'input',
+      maxlength: 24,
+      placeholder: 'Child’s name (optional)',
+      'aria-label': 'Child’s name, optional',
+      autocomplete: 'off',
+      autocapitalize: 'words',
+      enterkeyhint: 'go',
+    });
+    let age = 4;
+    let started = false;
+    const play = () => {
+      if (started) return;
+      started = true;
+      beginFirstWord(name.value, age);
+    };
     const signIn = async () => {
       if (!(await parentGate())) return;
       View.accountMode = 'signin';
       View.showAccount = true;
       go('#/');
     };
-    const how = h('div', { class: 'land-steps', id: 'how' });
-    [['🐱', 'Hear it', 'Ana says the word, then the letters.'], ['🔤', 'Spell it', 'Tap the letters in order.'], ['⭐', 'Say it', 'About five minutes, then a sticker.']].forEach(([emoji, title, body]) => {
-      how.append(h('div', { class: 'land-step' }, h('span', { class: 'emoji', 'aria-hidden': 'true' }, emoji), h('div', null, h('b', null, title), h('p', null, body))));
+    const ages = h('div', { class: 'land-ages', role: 'group', 'aria-label': 'Age' });
+    [[3, '3', '3 years'], [4, '4–6', '4 to 6 years']].forEach(([n, label, aria]) => {
+      const b = h('button', { type: 'button', class: 'choice', 'aria-pressed': String(n === age), 'aria-label': aria }, label);
+      b.onclick = () => {
+        age = n;
+        $$('button', ages).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        Sound.tick();
+      };
+      ages.append(b);
     });
-    const faq = h('div', { class: 'faq', id: 'faq' });
-    [['What ages?', 'Made for preschool and kindergarten, ages\u00A03\u2060–\u20606.'], ['How long is a day?', 'About five minutes: hear the word, trace it, find the picture, spell it.'], ['Ads or accounts?', 'No ads. Ten words are free with no account. The child’s name stays on this device.']].forEach(([q, a]) => {
-      faq.append(h('details', null, h('summary', null, q), h('p', null, a)));
-    });
+    const beats = h('div', { class: 'land-beats' });
+    ['Hear it', 'Spell it', 'Say it'].forEach((title, i) => beats.append(h('div', { class: 'land-beat' }, (i + 1) + '. ' + title)));
     scr.append(h('div', { class: 'land-wrap' },
-      h('div', { html: logoSVG(64), style: { marginTop: '8px' } }),
-      h('h1', { class: 'kid-title' }, 'First words for ages\u00A03\u2060–\u20606, one a day'),
-      h('p', { class: 'land-lead' }, 'Hear it, spell it, say it. Five minutes a day. Preschool & kindergarten.'),
-      h('button', { class: 'btn sun big block pulse', type: 'button', onclick: start }, 'Try 10 free words'),
-      h('p', { class: 'land-note' }, 'No account needed.'),
-      h('h2', { class: 'kid-title', style: { fontSize: '28px', margin: '12px 0 0' }, id: 'grownups' }, 'For grown-ups'),
-      h('h2', { class: 'kid-title', style: { fontSize: '22px', margin: 0 } }, 'How it works'),
-      how,
-      h('div', { class: 'land-steps', id: 'pricing' },
-        h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Yearly · best value'), h('p', null, '$39 a year after a 30-day free trial.'))),
-        h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Monthly'), h('p', null, '$6.99 a month after a 30-day free trial.')))),
-      h('p', { class: 'land-note' }, 'Same numbers in CAD for Canada and USD everywhere else. A card is saved for the trial. Cancel any time before it ends.'),
-      h('h2', { class: 'kid-title', style: { fontSize: '22px', margin: 0 } }, 'Questions'),
-      faq,
-      h('div', { class: 'land-foot' },
-        h('button', { type: 'button', onclick: start }, 'Try 10 free words'),
-        h('button', { type: 'button', onclick: signIn }, 'Sign in'),
-        h('span', null, 'getkwords.com'))));
+      h('form', { class: 'land-hero', novalidate: true, onsubmit: (e) => { e.preventDefault(); play(); } },
+        h('div', { html: logoSVG(52) }),
+        h('h1', { class: 'kid-title' }, 'Your kid’s first words,', h('br'), 'one a day'),
+        h('p', { class: 'land-lead' },
+          'Ages\u00A03\u2060–\u20606 · Hear it, spell it, say it',
+          h('br'),
+          'Try 10 words free, no signup'),
+        h('button', { class: 'btn sun big block land-cta', type: 'submit', id: 'try-word-1' }, 'Try Word #1 Free'),
+        h('div', { class: 'sheet-card land-quick' },
+          name,
+          h('span', { class: 'land-age-label' }, 'Age'),
+          ages),
+        h('p', { class: 'land-hint' }, 'Name’s optional. Change it any time in Grown-ups.')),
+      h('section', { class: 'land-more', id: 'how', 'aria-label': 'How it works' },
+        h('h2', { class: 'land-h2' }, 'How it works'),
+        beats,
+        h('p', { class: 'land-note' }, '5 minutes a day, ad-free, works right in your browser.'),
+        h('p', { class: 'land-note' }, 'Ten words free. The name stays on this device.'),
+        h('div', { class: 'land-steps', id: 'pricing' },
+          h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Yearly · best value'), h('p', null, '$39 a year after a 30-day free trial.'))),
+          h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Monthly'), h('p', null, '$6.99 a month after a 30-day free trial.')))),
+        h('p', { class: 'land-note' }, 'Same numbers in CAD for Canada and USD everywhere else. A card is saved for the trial. Cancel any time before it ends.'),
+        h('div', { class: 'land-foot' },
+          h('button', { type: 'button', onclick: play }, 'Try Word #1 Free'),
+          h('button', { type: 'button', onclick: signIn }, 'Sign in'),
+          h('span', null, 'getkwords.com')))));
     root.append(scr);
   },
-  tasteStart(root) {
-    const scr = h('div', { class: 'screen kid' });
-    const name = h('input', { class: 'input name-input', maxlength: 24, placeholder: 'First name', 'aria-label': 'Child’s first name', autocomplete: 'given-name' });
-    const err = h('p', { class: 'center', role: 'status', style: { color: 'var(--stamp)', fontWeight: '700', margin: '0' } });
-    const play = h('button', { class: 'btn sun big block pulse', type: 'button' }, 'Let’s play');
-    play.onclick = () => {
-      const n = name.value.trim();
-      if (!n) { err.textContent = 'Type a first name to start.'; name.focus(); return; }
-      track('name_entered');
-      const kid = Kids.add({ name: n, age: 4, avatar: AVATARS[0][0], level: 1 });
-      startFreeLesson(kid);
-    };
-    const form = h('form', { novalidate: true, onsubmit: (e) => { e.preventDefault(); play.click(); } },
-      h('label', { class: 'field' }, h('span', { class: 'sr-only' }, 'First name'), name),
-      err,
-      play);
-    scr.append(h('div', { class: 'col' },
-      h('div', { html: logoSVG(66), style: { marginTop: '12px' } }),
-      h('h1', { class: 'kid-title' }, 'What’s your name?'),
-      h('div', { class: 'sheet-card' }, form),
-      h('button', { class: 'grown-link', type: 'button', html: `${icon('lock', 18)}<span>Grown-ups? Sign in</span>`, onclick: async () => {
-        if (!(await parentGate())) return;
-        View.accountMode = 'signin';
-        View.showAccount = true;
-        go('#/');
-      } })));
-    root.append(scr);
-    setTimeout(() => name.focus(), 50);
-  },
+  tasteStart(root) { this.landing(root); },
   tasteResume(root) {
     const kid = tasteChild();
     if (!kid) { this.tasteStart(root); return; }
@@ -5527,9 +5552,9 @@ async function render() {
         return;
       } else if (route === 'lesson' && !FreePlay.blocked()) {
         // Free words use the real listen, trace, find and build steps.
-        // No saved child: stay on the name screen. Don't fall through to the
-        // grown-up setup form, and don't redirect, or a reload loops.
-        if (!Kids.all().length) { Screens.tasteStart(app); return; }
+        // No saved child: show the landing, which starts Word #1 with or without a name.
+        // Don't fall through to the grown-up setup form, and don't redirect, or a reload loops.
+        if (!Kids.all().length) { Screens.landing(app); return; }
       } else if (!Kids.all().length) {
         Screens.landing(app);
         return;
