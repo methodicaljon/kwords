@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#CFEAFB">
-<meta name="description" content="Your kid's first words, one a day. Ages 3–6. Hear it, spell it, say it. Try 10 words free, no signup.">
+<meta name="description" content="Your kid's first words, one a day. Ages 3–6. Hear it, spell it, say it. Try 3 words free, no signup.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Kwords">
 <meta property="og:url" content="https://getkwords.com/">
 <meta property="og:title" content="Your kid's first words, one a day">
-<meta property="og:description" content="Ages 3–6. Hear it, spell it, say it. Try 10 words free, no signup. Five minutes a day, then $6.99 a month or $39 a year after a 30-day free trial.">
+<meta property="og:description" content="Ages 3–6. Hear it, spell it, say it. Try 3 words free, no signup. Five minutes a day, then $6.99 a month or $39 a year after a 30-day free trial.">
 <meta property="og:image" content="https://getkwords.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Your kid's first words, one a day">
-<meta name="twitter:description" content="Ages 3–6. Hear it, spell it, say it. Try 10 words free, no signup.">
+<meta name="twitter:description" content="Ages 3–6. Hear it, spell it, say it. Try 3 words free, no signup.">
 <meta name="twitter:image" content="https://getkwords.com/og.png">
 <title>Kwords</title>
 <script>
@@ -189,8 +189,18 @@ h1.kid-title{font-family:var(--f-display);font-weight:800;font-size:clamp(28px,7
 /* ---------- lesson ---------- */
 .lesson{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--sky);
   padding:max(10px,env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
-.lesson-top{display:flex;align-items:center;gap:12px;width:100%;max-width:760px;margin:0 auto 10px}
+.lesson-top{display:flex;align-items:center;flex-wrap:wrap;gap:12px;width:100%;max-width:760px;margin:0 auto 10px}
 .steps{flex:1;display:flex;justify-content:center;gap:8px}
+.lesson-top .preview-progress{flex:1 0 100%;margin:0}
+.preview-progress{display:flex;align-items:center;justify-content:center;gap:8px;font-family:var(--f-display);font-weight:800;font-size:16px;color:var(--ink);line-height:1}
+.preview-label{min-width:3.2em;text-align:center}
+.preview-track{width:72px;height:14px;border-radius:999px;border:3px solid var(--ink);background:#fff;overflow:hidden;flex:none}
+.preview-fill{display:block;height:100%;background:var(--leaf);border-radius:999px;transform-origin:left center}
+.preview-stars{display:flex;gap:4px;align-items:center}
+.preview-stars i{width:26px;height:26px;display:grid;place-items:center}
+.preview-stars svg{width:26px;height:26px;display:block}
+.preview-stars i.now{animation:previewpop .8s ease-in-out infinite}
+@keyframes previewpop{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
 .steps i{width:16px;height:16px;border-radius:50%;border:3px solid var(--ink);background:var(--paper)}
 .steps i.on{background:var(--sun);transform:scale(1.25)}
 .steps i.done{background:var(--leaf)}
@@ -235,11 +245,26 @@ h1.kid-title{font-family:var(--f-display);font-weight:800;font-size:clamp(28px,7
 @keyframes tilehint{0%,100%{transform:rotate(0)}30%{transform:rotate(-8deg) scale(1.08)}70%{transform:rotate(8deg) scale(1.08)}}
 
 /* ---------- celebrate ---------- */
-.celebrate{position:fixed;inset:0;z-index:50;background:rgba(207,234,251,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:20px;gap:14px;text-align:center}
+.celebrate{position:fixed;inset:0;z-index:50;background:rgba(207,234,251,.96);display:flex;flex-direction:column;align-items:center;justify-content:safe center;
+  padding:20px;gap:12px;text-align:center;overflow-x:clip;overflow-y:auto}
 .celebrate canvas.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-.big-title{font-family:var(--f-display);font-weight:800;font-size:clamp(44px,13vw,78px);line-height:1;margin:0;color:var(--ink);
-  text-shadow:0 4px 0 var(--sun)}
+.celebrate > :not(canvas):not(.sparkles){position:relative;z-index:1}
+.sparkles{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.sparkles i{position:absolute;width:16px;height:16px;border-radius:50%;opacity:0;
+  background:radial-gradient(circle,#fff 0%,#FFC43D 42%,transparent 72%);animation:spark .7s ease-out both}
+.sparkles i:nth-child(1){left:14%;top:16%}
+.sparkles i:nth-child(2){left:78%;top:12%;animation-delay:.04s}
+.sparkles i:nth-child(3){left:86%;top:38%;animation-delay:.08s}
+.sparkles i:nth-child(4){left:8%;top:42%;animation-delay:.02s}
+.sparkles i:nth-child(5){left:22%;top:8%;width:10px;height:10px;animation-delay:.1s}
+.sparkles i:nth-child(6){left:68%;top:22%;width:11px;height:11px;animation-delay:.06s}
+.sparkles i:nth-child(7){left:48%;top:6%;animation-delay:.12s}
+.sparkles i:nth-child(8){left:36%;top:28%;width:9px;height:9px;animation-delay:.05s}
+@keyframes spark{0%{transform:scale(0);opacity:0}35%{opacity:1}100%{transform:scale(1.5);opacity:0}}
+.big-title{font-family:var(--f-display);font-weight:800;font-size:clamp(32px,8.6vw,64px);line-height:1.05;margin:0;color:var(--ink);
+  text-shadow:0 4px 0 var(--sun);animation:pop .35s cubic-bezier(.2,1.6,.4,1) both;max-width:100%;text-wrap:balance}
+.celebrate-lead{margin:0;font-family:var(--f-display);font-weight:800;font-size:clamp(18px,5vw,24px);line-height:1.2;color:#2E3A66}
+.celebrate .trial-go{width:min(100%,300px);white-space:normal;line-height:1.15;font-size:22px;min-height:68px;padding:12px 16px}
 .celebrate .stamp-wrap{position:relative;width:150px;height:150px}
 .celebrate .stamp100{position:static;width:150px;height:150px}
 .star-row{display:flex;gap:10px}
@@ -609,7 +634,10 @@ code{background:#EEF1F5;border-radius:6px;padding:1px 6px;font-size:14px}
   .letter-tile{width:58px;height:58px}
   .celebrate{gap:8px}
   .celebrate .stamp-wrap,.celebrate .stamp100{width:96px;height:96px}
-  .big-title{font-size:44px}
+  .big-title{font-size:40px}
+  .preview-stars svg,.preview-stars i{width:22px;height:22px}
+  .preview-progress{font-size:14px;gap:6px}
+  .preview-track{width:56px}
 }
 
 </style>
@@ -2073,7 +2101,7 @@ const Lesson = {
       // A reload has no in-memory step. While free words remain, start the next
       // Level 1 word here. Redirecting to #/kid shows Let's play again and loops
       // if the hash change reloads the page. A finished step stays put until
-      // Next word or Keep going.
+      // Next word or the trial button.
       const kid = !this.s && tasteLocked() && !FreePlay.blocked() ? Kids.active() : null;
       const word = kid ? (nextLevel1Word(kid) || WORDS[levelStart(1)] || WORDS[0]) : null;
       if (kid && word) this.prepare(kid, word);
@@ -2087,8 +2115,11 @@ const Lesson = {
     this.body = h('main', { class: 'lesson-body' });
     this.nextBtn = h('button', { class: 'btn leaf big', 'aria-label': 'Next', html: icon('next', 34), disabled: true, onclick: () => this.next() });
     root.append(this.root);
+    const top = h('div', { class: 'lesson-top' }, closeBtn, this.dots, replay);
+    const place = !s.practice && s.word.level === 1 ? freePreviewPlace(s.word) : null;
+    if (place) top.append(previewProgress(place.n, place.total, 'current'));
     this.root.append(
-      h('div', { class: 'lesson-top' }, closeBtn, this.dots, replay),
+      top,
       this.body,
       h('div', { class: 'lesson-bar' }, h('div', { class: 'spacer' }), this.nextBtn),
     );
@@ -2399,14 +2430,16 @@ const Lesson = {
     const done = (hash) => { Speech.cancel(); ov.remove(); this.s = null; go(hash); };
     const freeWord = !s.practice && s.word.level === 1 && tasteLocked();
     const askSignup = freeWord && FreePlay.blocked();
+    const place = freeWord ? freePreviewPlace(word) : null;
     if (askSignup) {
-      buttons.append(h('button', { class: 'btn sun big pulse', type: 'button', onclick: () => {
+      buttons.append(h('button', { class: 'btn sun big pulse trial-go', type: 'button', onclick: () => {
         Speech.cancel();
         ov.remove();
         this.s = null;
         View.plea = false;
+        View.showAccount = true;
         go('#/');
-      } }, 'Keep going'));
+      } }, 'Start your 30-day free trial'));
     } else if (freeWord) {
       const kid = s.kid;
       buttons.append(h('button', { class: 'btn leaf big pulse', type: 'button', onclick: () => {
@@ -2419,7 +2452,15 @@ const Lesson = {
       if (WORD_PAGE[word.w]) buttons.append(h('button', { class: 'btn grape', html: `${icon('palette', 26)}<span>Colour the ${word.w}</span>`, onclick: () => done('#/paint/' + WORD_PAGE[word.w]) }));
       buttons.append(h('button', { class: 'btn sun', html: `${icon('home', 26)}<span>Home</span>`, onclick: () => done('#/kid') }));
     }
-    const parts = [canvas, h('h1', { class: 'big-title' }, 'Great job!'), stampWrap, starRow];
+    const title = askSignup ? `${FreePlay.done()} words learned!` : 'Great job!';
+    if (askSignup) ov.setAttribute('aria-label', `${title} Start your 30-day free trial`);
+    const sparkles = h('div', { class: 'sparkles', 'aria-hidden': 'true' });
+    for (let i = 0; i < 8; i++) sparkles.append(h('i'));
+    const parts = [canvas, sparkles];
+    if (place) parts.push(previewProgress(place.n, place.total, 'done'));
+    parts.push(h('h1', { class: 'big-title' }, title));
+    if (askSignup) parts.push(h('p', { class: 'celebrate-lead' }, 'Start your 30-day free trial'));
+    parts.push(stampWrap, starRow);
     if (sticker) {
       parts.push(h('div', { class: 'sticker-reveal' },
         h('div', { class: 'sticker emoji', 'aria-hidden': 'true' }, sticker[0]),
@@ -2429,28 +2470,31 @@ const Lesson = {
     ov.append(...parts);
     $('#overlay-root').append(ov);
     this.root && (this.root.style.visibility = 'hidden');
-    if (s.freeCount === 10) track('level1_finish');
+    if (s.freeCount === FreePlay.LIMIT) track('level1_finish');
     confetti(canvas);
     Sound.cheer();
-    setTimeout(() => Speech.speak('Great job, superstar!', { rate: 1.05 }), 380);
+    const praise = ['Yay!', 'Super!', 'You did it!'];
+    const line = place ? praise[Math.min(place.n, praise.length) - 1] : 'Great job, superstar!';
+    Speech.speak(line, { rate: 1.05 });
     $('.stamp100', stampWrap).classList.add('in');
     setTimeout(() => Sound.stamp(), 120);
-    [...starRow.children].forEach((st, i) => setTimeout(() => { if (i < stars) Sound.tick(); st.style.opacity = '1'; st.firstChild.classList.add('pop'); }, 700 + i * 260));
+    [...starRow.children].forEach((st, i) => setTimeout(() => { if (i < stars) Sound.tick(); st.style.opacity = '1'; st.firstChild.classList.add('pop'); }, 160 + i * 110));
     const onHash = () => { ov.remove(); window.removeEventListener('hashchange', onHash); };
     window.addEventListener('hashchange', onHash);
   },
 };
 
-function confetti(canvas, ms = 3400) {
+function confetti(canvas, ms = 1700) {
   if (prefersReducedMotion()) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const W = window.innerWidth, H = window.innerHeight;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const c = canvas.getContext('2d'); c.scale(dpr, dpr);
   const cols = ['#F37370', '#FFC43D', '#4CC27A', '#3DA5F5', '#A58BFA', '#FF9CC8'];
-  const parts = Array.from({ length: 150 }, () => ({
-    x: Math.random() * W, y: -20 - Math.random() * H * 0.6, vx: (Math.random() - 0.5) * 2.2, vy: 2 + Math.random() * 3.5,
-    r: 5 + Math.random() * 6, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, col: pickOne(cols), sh: Math.random() < 0.6 ? 0 : 1,
+  const count = W < 500 ? 42 : 80;
+  const parts = Array.from({ length: count }, () => ({
+    x: Math.random() * W, y: -12 - Math.random() * H * 0.35, vx: (Math.random() - 0.5) * 2.4, vy: 2.4 + Math.random() * 3.2,
+    r: 4 + Math.random() * 5, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.28, col: pickOne(cols), sh: Math.random() < 0.55 ? 0 : 1,
   }));
   const t0 = performance.now();
   const frame = (t) => {
@@ -4284,11 +4328,10 @@ function sampleReport() {
 /* ---- 14b-billing.js ---- */
 /* ---------- accounts and subscription ----------
    Empty KWORDS_CONFIG: this whole block stays idle and lessons work offline.
-   With Supabase filled in, a new child still plays the first full lesson
-   (Level 1) before any account. After 10 different Level 1 words, the child is asked
-   if they want to play more. Yes opens the grown-up gate, then the trial
-   sign-up. Active and trialing accounts skip the gate. Same entitlement
-   rules as supabase/functions/_shared/billing.mjs. */
+   With Supabase filled in, a new child still plays 3 free Level 1 words
+   before any account. Finishing the third word opens the grown-up gate,
+   then the 30-day trial. Active and trialing accounts skip the gate.
+   Same entitlement rules as supabase/functions/_shared/billing.mjs. */
 function billingIsEntitled(row, now) {
   if (!row || (row.status !== 'active' && row.status !== 'trialing')) return false;
   const endRaw = row.current_period_end || row.trial_end || null;
@@ -4741,26 +4784,31 @@ function comingSoonList() {
 }
 const PLAY_MORE_SVG = `<svg viewBox="0 0 280 170" aria-hidden="true"><circle cx="34" cy="34" r="13" fill="#6EC3F4" stroke="#26315C" stroke-width="2.6"/><circle cx="52" cy="28" r="10" fill="#6EC3F4" stroke="#26315C" stroke-width="2.6"/><circle cx="20" cy="30" r="7" fill="#6EC3F4" stroke="#26315C" stroke-width="2.6"/><ellipse cx="64" cy="86" rx="26" ry="34" fill="#FF9CC8" stroke="#26315C" stroke-width="3.2"/><path d="M56 116l8 10 8-10" fill="#FF9CC8" stroke="#26315C" stroke-width="3" stroke-linejoin="round"/><path d="M72 126c8 8 4 16-2 24" fill="none" stroke="#26315C" stroke-width="3" stroke-linecap="round"/><path d="M214 40l7 14 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#4CC27A" stroke="#26315C" stroke-width="3" stroke-linejoin="round"/><circle cx="164" cy="96" r="52" fill="#FFC43D" stroke="#26315C" stroke-width="3.4"/><circle cx="146" cy="86" r="6" fill="#26315C"/><circle cx="182" cy="86" r="6" fill="#26315C"/><path d="M144 110c8 12 32 12 40 0" fill="none" stroke="#26315C" stroke-width="3.4" stroke-linecap="round"/><ellipse cx="130" cy="102" rx="8" ry="5" fill="#F37370"/><ellipse cx="198" cy="102" rx="8" ry="5" fill="#F37370"/></svg>`;
 
-/* Signed-out free play: 10 different Level 1 words, then one more each time a grown-up says not now. */
+/* Signed-out free play: 3 different Level 1 words, then one more each time a grown-up says not now. */
 const FreePlay = {
-  LIMIT: 10,
+  LIMIT: 3,
   KEY: 'kwords.freeWords',
-  mem: { done: 0, allowance: 10, seen: [] },
+  mem: { done: 0, allowance: 3, seen: [] },
   read() {
     try {
       const raw = JSON.parse(Persist.get(this.KEY) || 'null');
       if (raw && typeof raw.done === 'number' && raw.done >= 0) {
         const seen = Array.isArray(raw.seen) ? raw.seen.filter((w) => typeof w === 'string') : [];
-        this.mem = {
-          done: raw.done | 0,
-          allowance: Math.max(this.LIMIT, (raw.allowance | 0) || this.LIMIT),
-          seen,
-        };
+        const done = raw.done | 0;
+        let allowance = (raw.allowance | 0) || this.LIMIT;
+        // Saves from the 10-word preview keep any unused "one more" grant.
+        if (allowance >= 10) {
+          const unused = Math.max(0, allowance - Math.max(done, 10));
+          allowance = Math.max(this.LIMIT, done) + unused;
+        }
+        if (allowance < this.LIMIT) allowance = this.LIMIT;
+        this.mem = { done, allowance, seen };
+        if (allowance !== ((raw.allowance | 0) || this.LIMIT)) this.write();
       }
     } catch (e) { /* keep the in-memory counter */ }
     if (!this.mem || typeof this.mem.done !== 'number') this.mem = { done: 0, allowance: this.LIMIT, seen: [] };
     if (!Array.isArray(this.mem.seen)) this.mem.seen = [];
-    if (!this.mem.allowance) this.mem.allowance = this.LIMIT;
+    if (!this.mem.allowance || this.mem.allowance < this.LIMIT) this.mem.allowance = Math.max(this.LIMIT, this.mem.done | 0);
     return this.mem;
   },
   write() {
@@ -4785,6 +4833,36 @@ const FreePlay = {
     this.write();
   },
 };
+/* Where this Level 1 word sits in the 3-word preview. Null once the preview is over. */
+function freePreviewPlace(word) {
+  if (!word || word.level !== 1 || !tasteLocked()) return null;
+  const state = FreePlay.read();
+  const seenAt = state.seen.indexOf(word.w);
+  const n = seenAt >= 0 ? seenAt + 1 : state.done + 1;
+  if (n < 1 || n > FreePlay.LIMIT) return null;
+  return { n, total: FreePlay.LIMIT };
+}
+function previewProgress(n, total, mode) {
+  const label = `${n} of ${total}`;
+  const row = h('div', {
+    class: 'preview-progress',
+    role: 'progressbar',
+    'aria-valuemin': '0',
+    'aria-valuemax': String(total),
+    'aria-valuenow': String(mode === 'current' ? Math.max(0, n - 1) : n),
+    'aria-label': mode === 'current' ? `Word ${label}` : `${label} words`,
+  });
+  const track = h('div', { class: 'preview-track', 'aria-hidden': 'true' });
+  track.append(h('span', { class: 'preview-fill', style: { width: Math.round((n / total) * 100) + '%' } }));
+  const stars = h('div', { class: 'preview-stars', 'aria-hidden': 'true' });
+  for (let i = 1; i <= total; i++) {
+    const on = i <= n;
+    const cls = i < n ? 'done' : (i === n ? (mode === 'current' ? 'now' : 'done') : '');
+    stars.append(h('i', { class: cls, html: STAR_SVG(on) }));
+  }
+  row.append(h('span', { class: 'preview-label' }, label), track, stars);
+  return row;
+}
 function nextLevel1Word(kid) {
   const start = levelStart(1);
   const level = LEVELS.find((l) => l.id === 1);
@@ -4935,7 +5013,7 @@ const Screens = {
         h('p', { class: 'land-lead' },
           'Ages\u00A03\u2060–\u20606 · Hear it, spell it, say it',
           h('br'),
-          'Try 10 words free, no signup'),
+          `Try ${FreePlay.LIMIT} words free, no signup`),
         h('button', { class: 'btn sun big block land-cta', type: 'submit', id: 'try-word-1' }, 'Try Word #1 Free'),
         h('div', { class: 'sheet-card land-quick' },
           name,
@@ -4946,7 +5024,7 @@ const Screens = {
         h('h2', { class: 'land-h2' }, 'How it works'),
         beats,
         h('p', { class: 'land-note' }, '5 minutes a day, ad-free, works right in your browser.'),
-        h('p', { class: 'land-note' }, 'Ten words free. The name stays on this device.'),
+        h('p', { class: 'land-note' }, `${FreePlay.LIMIT} words free. The name stays on this device.`),
         h('div', { class: 'land-steps', id: 'pricing' },
           h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Yearly · best value'), h('p', null, '$39 a year after a 30-day free trial.'))),
           h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Monthly'), h('p', null, '$6.99 a month after a 30-day free trial.')))),
@@ -5291,8 +5369,8 @@ const Screens = {
       if (finishedKid) {
         pitch.append(
           h('div', { class: 'trial-mark', html: trialMarkSVG(), 'aria-hidden': 'true' }),
-          h('h1', { class: 'trial-hero' }, FreePlay.done() >= 10 ? `${finishedKid.name} finished 10 words!` : `${finishedKid.name} finished Level 1!`),
-          h('p', { class: 'trial-lead' }, 'Create a free 30-day trial to keep going.'));
+          h('h1', { class: 'trial-hero' }, FreePlay.done() >= FreePlay.LIMIT ? `${FreePlay.done()} words learned!` : `${finishedKid.name} finished Level 1!`),
+          h('p', { class: 'trial-lead' }, FreePlay.done() >= FreePlay.LIMIT ? 'Start your 30-day free trial' : 'Create a free 30-day trial to keep going.'));
       }
       if (withPerks) pitch.append(trialPerkList(), h('h2', { class: 'trial-hero', style: { fontSize: '26px' } }, 'Coming soon'), comingSoonList());
     };
@@ -5562,7 +5640,8 @@ async function render() {
         Screens.tasteResume(app);
         return;
       } else {
-        Screens.tasteHello(app);
+        // The 3-word preview is finished. The trial prompt is the next screen.
+        await openGate(gate);
         return;
       }
     }
