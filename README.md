@@ -1,6 +1,6 @@
 # Kwords
 
-Kwords is a single-file word-of-the-day web app for ages 3–6 (preschool and kindergarten). A child listens, traces, finds the picture, builds the word, then colours. Everything is spoken by one recorded voice in `audio/`. The first page of a word plays one clip of the whole spelling, such as "C, A, T, cat". A wrong letter plays that letter's sound three times. A trial can choose which letters to practise and open a learning page of words, letters, and days played.
+Kwords is a single-file word-of-the-day web app for ages 3–6 (preschool and kindergarten). A child listens, traces, finds the picture, builds the word, then colours. Ages 3 and 4 start on 3-letter words. Age 5 starts on 4-letter words. Age 6 starts on 5-letter words and blends. Age 3 traces the first letter only. Ages 4, 5 and 6 trace each letter and build the word. Everything is spoken by one recorded voice in `audio/`. The first page of a word plays one clip of the whole spelling, such as "C, A, T, cat". A wrong letter plays that letter's sound three times. A trial can choose which letters to practise and open a learning page of words, letters, and days played.
 
 Open `index.html` in a browser. There is no build step.
 

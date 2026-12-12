@@ -28,10 +28,29 @@ update kw_private.owner set passcode = 'change-me-please' where id = 1;
 create table if not exists public.kw_kids (
   id text primary key,
   family_id uuid not null,
-  age smallint not null check (age between 3 and 5),
+  age smallint not null check (age between 3 and 6),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Databases created before age 6 existed still have check (age between 3 and 5).
+do $$
+declare r record;
+begin
+  for r in
+    select con.conname
+    from pg_constraint con
+    join pg_class rel on rel.oid = con.conrelid
+    join pg_namespace nsp on nsp.oid = rel.relnamespace
+    where nsp.nspname = 'public'
+      and rel.relname = 'kw_kids'
+      and con.contype = 'c'
+      and pg_get_constraintdef(con.oid) ilike '%age%'
+  loop
+    execute format('alter table public.kw_kids drop constraint %I', r.conname);
+  end loop;
+end $$;
+alter table public.kw_kids add constraint kw_kids_age_check check (age between 3 and 6);
 
 create table if not exists public.kw_sessions (
   session_id uuid primary key,
@@ -218,7 +237,7 @@ declare
   v_word text;
   v_date text;
 begin
-  if p_age is null or p_age < 3 or p_age > 5 then
+  if p_age is null or p_age < 3 or p_age > 6 then
     raise exception 'invalid age';
   end if;
   if p_kid is null or p_kid !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
