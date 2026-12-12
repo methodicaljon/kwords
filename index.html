@@ -814,17 +814,25 @@ const CONFIG = Object.assign({ appName: 'Kwords', supabaseUrl: '', supabaseKey: 
 CONFIG.supabaseUrl = String(CONFIG.supabaseUrl || '').trim().replace(/\/+$/, '');
 CONFIG.supabaseKey = String(CONFIG.supabaseKey || '').trim();
 
-/* Anonymous funnel counts. The body is only the event name. */
+/* Anonymous funnel counts. The body is only the event name.
+   word_* is the 3-word preview. One row per name per browser session, so a double tap does not add another. */
+const TRACK_EVENTS = {
+  visit: 1, name_entered: 1, level1_start: 1, level1_finish: 1, play_more: 1,
+  gate_pass: 1, signup_view: 1, signup_submit: 1, checkout_start: 1,
+  word_1_hear: 1, word_1_trace: 1, word_1_spell: 1,
+  word_1_done: 1, word_2_done: 1, word_3_done: 1,
+};
 function track(event) {
   try {
-    if (event !== 'visit' && event !== 'name_entered' && event !== 'level1_start' && event !== 'level1_finish' && event !== 'play_more' && event !== 'gate_pass' && event !== 'signup_view' && event !== 'signup_submit' && event !== 'checkout_start') return;
+    if (!TRACK_EVENTS[event]) return;
     if (!CONFIG.supabaseUrl || !CONFIG.supabaseKey) return;
     const host = location.hostname;
     if (location.protocol === 'file:' || host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]') return;
     if ((location.hash || '').replace(/^#\/?/, '').split('/')[0] === 'internal') return;
-    if (event === 'visit') {
-      if (SessionPersist.get('kwords.track.visit')) return;
-      SessionPersist.set('kwords.track.visit', '1');
+    if (event === 'visit' || event.slice(0, 5) === 'word_') {
+      const key = 'kwords.track.' + event;
+      if (SessionPersist.get(key)) return;
+      SessionPersist.set(key, '1');
     }
     fetch(CONFIG.supabaseUrl + '/rest/v1/kw_events', {
       method: 'POST',
@@ -2172,12 +2180,28 @@ const Lesson = {
     this.setDots();
     const step = this.s.steps[this.s.i];
     this['step_' + step](this.body);
+    if (step === 'build') this.notePreview('spell');
   },
   next() {
     if (!this.s) return;
     Sound.tick();
+    const leaving = this.s.steps[this.s.i];
+    if (leaving === 'listen') this.notePreview('hear');
+    else if (leaving === 'trace') this.notePreview('trace');
     if (this.s.i < this.s.steps.length - 1) { this.s.i++; this.showStep(); }
     else this.finish();
+  },
+  /* Word 1 of the free preview: past hear, past tracing, and into spelling. */
+  notePreview(kind) {
+    try {
+      const s = this.s;
+      if (!s || s.practice) return;
+      const place = freePreviewPlace(s.word, s.kid);
+      if (!place || place.n !== 1) return;
+      if (kind === 'hear') track('word_1_hear');
+      else if (kind === 'trace') track('word_1_trace');
+      else if (kind === 'spell') track('word_1_spell');
+    } catch (err) { /* never block the lesson */ }
   },
 
   /* 1. look and listen */
@@ -2442,7 +2466,10 @@ const Lesson = {
     const seconds = Math.min(1800, (performance.now() - s.t0) / 1000);
     const countNew = !s.practice && isFreePreviewWord(s.kid, s.word) && !Stats.learnedSet(s.kid).has(s.word.w);
     const { sticker } = Plan.complete(s.kid, s.word, { practice: s.practice, stars, trace, firstTry: s.firstTry, buildErrors: s.buildErrors, seconds });
-    if (countNew) s.freeCount = FreePlay.recordDistinct(s.word.w);
+    if (countNew) {
+      s.freeCount = FreePlay.recordDistinct(s.word.w);
+      if (s.freeCount >= 1 && s.freeCount <= FreePlay.LIMIT) track('word_' + s.freeCount + '_done');
+    }
     this.celebrate({ stars, sticker });
   },
   celebrate({ stars, sticker }) {

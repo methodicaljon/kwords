@@ -752,3 +752,33 @@ grant execute on function public.kw_vote(uuid, bigint) to anon, authenticated;
 grant execute on function public.kw_compare(uuid, text) to anon, authenticated;
 grant execute on function public.kw_admin_report(text) to anon, authenticated;
 grant execute on function public.kw_admin_update_feedback(text, bigint, text, text) to anon, authenticated;
+
+-- ---------- anonymous funnel (kw_events) ----------
+-- The page posts { event } only. Inserts already work on the live table.
+-- Re-running this widens the event check and keeps every existing name.
+-- Preview names: word_1_hear, word_1_trace, word_1_spell, word_1_done, word_2_done, word_3_done.
+do $$
+begin
+  if to_regclass('public.kw_events') is null then
+    return;
+  end if;
+  alter table public.kw_events drop constraint if exists kw_events_event_check;
+  alter table public.kw_events add constraint kw_events_event_check
+    check (event = any (array[
+      'visit'::text,
+      'name_entered'::text,
+      'level1_start'::text,
+      'level1_finish'::text,
+      'play_more'::text,
+      'gate_pass'::text,
+      'signup_view'::text,
+      'signup_submit'::text,
+      'checkout_start'::text,
+      'word_1_hear'::text,
+      'word_1_trace'::text,
+      'word_1_spell'::text,
+      'word_1_done'::text,
+      'word_2_done'::text,
+      'word_3_done'::text
+    ]));
+end $$;
