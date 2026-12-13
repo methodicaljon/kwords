@@ -130,6 +130,7 @@ def specs():
         'Great job, superstar!',
         'Hi, superstar!',
         'Great job!',
+        'Please ask Mommy or Daddy to continue!',
         'Yay!',
         'You did it!',
         'Super!',
