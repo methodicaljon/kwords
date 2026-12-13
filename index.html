@@ -569,6 +569,73 @@ code{background:#EEF1F5;border-radius:6px;padding:1px 6px;font-size:14px}
 .inbox-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .small-multiples{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
 
+/* ---------- letter waterfall (pick the next word's first letter) ---------- */
+.screen.waterfall{
+  position:fixed;inset:0;z-index:2;height:100dvh;max-height:100dvh;overflow:hidden;
+  align-items:stretch;padding:max(10px,env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(70% 36% at 50% -8%, rgba(255,255,255,.85), transparent 62%),
+    var(--sky);
+}
+.fall-head{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;width:100%;flex:none;margin-bottom:2px}
+h1.kid-title.fall-prompt{margin:0;font-size:clamp(24px,6.6vw,38px);line-height:1.05;white-space:nowrap}
+.fall-back{width:64px;height:64px}
+.fall-stage{
+  flex:1 1 auto;min-height:0;width:100%;display:flex;justify-content:center;gap:6px;overflow:hidden;
+  touch-action:none;
+  -webkit-mask-image:linear-gradient(to bottom, transparent, #000 36px, #000 calc(100% - 28px), transparent);
+  mask-image:linear-gradient(to bottom, transparent, #000 36px, #000 calc(100% - 28px), transparent);
+}
+.fall-col{flex:1 1 0;max-width:120px;min-width:0;height:100%;overflow:hidden;display:flex;flex-direction:column;align-items:center}
+.fall-track{
+  display:flex;flex-direction:column;align-items:center;width:100%;flex:none;height:max-content;
+  animation:fall-drop var(--dur, 28s) linear infinite;
+  animation-delay:var(--delay, 0s);
+  will-change:transform;
+}
+.fall-half{display:flex;flex-direction:column;align-items:center;width:100%;flex:none}
+.fall-slot{width:100%;display:flex;justify-content:center;padding-bottom:18px;flex:none}
+.fall-bubble{
+  width:84px;height:84px;min-width:64px;min-height:64px;padding:0;border-radius:50%;
+  border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);background:var(--sun);
+  font-family:var(--f-display);font-weight:800;font-size:42px;line-height:1;color:var(--ink);
+  display:grid;place-items:center;position:relative;flex:none;touch-action:manipulation;
+}
+.fall-bubble.c0{background:#FFC43D}.fall-bubble.c1{background:#4CC27A}.fall-bubble.c2{background:#6EC3F4}
+.fall-bubble.c3{background:#A58BFA}.fall-bubble.c4{background:#FF9CC8}.fall-bubble.c5{background:#FFB347}
+.fall-bubble:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.fall-bubble.burst{animation:bubble-pop .48s cubic-bezier(.2,1.45,.32,1) both;z-index:3}
+.fall-bubble .spark{
+  position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;
+  pointer-events:none;animation:spark-out .5s ease-out forwards;
+}
+.screen.waterfall.is-chosen .fall-track{animation-play-state:paused}
+.screen.waterfall.is-chosen .fall-bubble{pointer-events:none}
+.screen.waterfall.is-chosen .fall-bubble:not(.burst){opacity:.42}
+.fall-grid{display:none}
+.fall-tease{display:flex;gap:10px;justify-content:center;margin:8px 0 2px}
+.fall-tease .fall-bubble{width:64px;height:64px;font-size:32px;box-shadow:0 4px 0 var(--ink)}
+@keyframes fall-drop{from{transform:translate3d(0,-50%,0)}to{transform:translate3d(0,0,0)}}
+@keyframes bubble-pop{
+  0%{transform:scale(1)}
+  40%{transform:scale(1.22)}
+  100%{transform:scale(1.06)}
+}
+@keyframes spark-out{to{transform:translate3d(var(--dx), var(--dy), 0) scale(.35);opacity:0}}
+@media (max-width:360px){
+  .fall-bubble{width:72px;height:72px;font-size:36px}
+  h1.kid-title.fall-prompt{font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){
+  .fall-stage{display:none !important}
+  .fall-grid{
+    display:grid;flex:1 1 auto;min-height:0;overflow:auto;width:100%;max-width:440px;margin:0 auto;
+    grid-template-columns:repeat(4, minmax(64px, 1fr));gap:12px;align-content:start;
+    padding:8px 2px 16px;-webkit-overflow-scrolling:touch;
+  }
+  .fall-grid .fall-bubble{width:100%;height:auto;aspect-ratio:1;font-size:clamp(28px, 8vw, 40px)}
+}
+
 /* ---------- motion & print ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
@@ -1154,7 +1221,7 @@ const Plan = {
       if (isNew) {
       if (!plan.done.includes(word.i)) plan.done.push(word.i);
       if (this.wordAfter(kid, p.cursor) === word.i) p.cursor += 1;
-      else if (!letterFocus(kid).length) p.cursor = Math.max(p.cursor, word.i + 1);
+      else if (!result.picked && !letterFocus(kid).length) p.cursor = Math.max(p.cursor, word.i + 1);
       sticker = this.awardSticker(kid);
     }
     Store.save();
@@ -1238,7 +1305,7 @@ const Stats = {
    The ?v= on each file is there so a phone does not keep an old recording.
    A child's name is never spoken and never sent to the fallback voice. */
 const Speech = (() => {
-  const AUDIO_V = '14';
+  const AUDIO_V = '15';
   const synth = window.speechSynthesis || null;
   const audio = new Audio();
   const unlocker = new Audio();
@@ -2120,10 +2187,10 @@ const PHONICS = {
 
 const Lesson = {
   s: null,
-  prepare(kid, word, { practice = false } = {}) {
+  prepare(kid, word, { practice = false, picked = false } = {}) {
     const steps = ['listen', 'warmup', 'trace', 'find'];
     if (kid.age >= 4) steps.push('build');
-    this.s = { kid, word, practice, steps, i: 0, t0: performance.now(), traceScores: [], firstTry: null, buildErrors: null, reviewed: [] };
+    this.s = { kid, word, practice, picked, steps, i: 0, t0: performance.now(), traceScores: [], firstTry: null, buildErrors: null, reviewed: [] };
   },
   begin(kid, word, opts) {
     this.prepare(kid, word, opts);
@@ -2465,7 +2532,7 @@ const Lesson = {
     else if (t >= 0.7 && (ft || be <= 2)) stars = 2;
     const seconds = Math.min(1800, (performance.now() - s.t0) / 1000);
     const countNew = !s.practice && isFreePreviewWord(s.kid, s.word) && !Stats.learnedSet(s.kid).has(s.word.w);
-    const { sticker } = Plan.complete(s.kid, s.word, { practice: s.practice, stars, trace, firstTry: s.firstTry, buildErrors: s.buildErrors, seconds });
+    const { sticker } = Plan.complete(s.kid, s.word, { practice: s.practice, picked: !!s.picked, stars, trace, firstTry: s.firstTry, buildErrors: s.buildErrors, seconds });
     if (countNew) {
       s.freeCount = FreePlay.recordDistinct(s.word.w);
       if (s.freeCount >= 1 && s.freeCount <= FreePlay.LIMIT) track('word_' + s.freeCount + '_done');
@@ -5012,6 +5079,56 @@ function tasteLocked() {
   const row = Billing.row || (user && Billing.readCache(user.id));
   return !billingIsEntitled(row);
 }
+/* After the first 3 mastered words, the child picks the starting letter.
+   The 3-word free preview stays on the fixed sequence (tasteLocked). */
+const LetterFall = {
+  AFTER: 3,
+  open(kid) {
+    if (!kid || tasteLocked()) return false;
+    return Stats.learnedSet(kid).size >= this.AFTER;
+  },
+  levelWords(kid) {
+    const id = previewLevel(kid);
+    return WORDS.filter((w) => w.level === id);
+  },
+  letters(kid) {
+    const seen = [];
+    for (const w of this.levelWords(kid)) {
+      const ch = w.w[0];
+      if (ch && !seen.includes(ch)) seen.push(ch);
+    }
+    seen.sort();
+    return seen;
+  },
+  /* Unplayed word at this level starting with the letter, else the least recently played. */
+  wordFor(kid, letter) {
+    const ch = String(letter || '').toLowerCase();
+    let pool = this.levelWords(kid).filter((w) => w.w[0] === ch);
+    if (!pool.length) return null;
+    const focus = letterFocus(kid);
+    if (focus.length && premiumOpen()) {
+      const set = new Set(focus);
+      const focused = pool.filter((w) => [...w.w].some((c) => set.has(c)));
+      if (focused.length) pool = focused;
+    }
+    const learned = Stats.learnedSet(kid);
+    const fresh = pool.filter((w) => !learned.has(w.w));
+    if (fresh.length) return fresh[0];
+    const last = new Map();
+    Stats.sessions(kid).forEach((s, i) => { if (s.word) last.set(s.word, i); });
+    return pool.slice().sort((a, b) => (last.get(a.w) ?? -1) - (last.get(b.w) ?? -1) || a.i - b.i)[0];
+  },
+  launch(kid, letter) {
+    const word = this.wordFor(kid, letter);
+    if (!word || word.w[0] !== String(letter || '').toLowerCase()) return false;
+    const plan = Plan.today(kid);
+    if (!plan.words.includes(word.i)) plan.words.push(word.i);
+    Store.save();
+    Lesson.begin(kid, word, { picked: true });
+    return true;
+  },
+};
+
 function startFreeLesson(kid) {
   if (!FreePlay.done()) track('level1_start');
   Kids.setActive(kid.id);
@@ -5212,16 +5329,29 @@ const Screens = {
     const next = Plan.next(kid);
     const plan = Plan.today(kid);
     const shown = next || WORDS[plan.words[plan.words.length - 1]];
-    const card = h('section', { class: 'word-card', 'aria-label': 'Today’s word' });
-    const pic = h('button', { class: 'emoji pic', style: { background: 'none', border: 0, padding: 0 }, 'aria-label': `Hear ${shown.w}`, onclick: () => { pic.classList.remove('bounce'); void pic.offsetWidth; pic.classList.add('bounce'); Speech.speak(shown.w, { rate: 0.85 }); } }, shown.e);
-    card.append(h('div', { class: 'label' }, next ? 'Today’s word' : 'All done today!'), pic, h('div', { html: StrokeFont.wordSVG(shown.w, { rules: true, stroke: 11 }), style: { width: '100%', display: 'flex', justifyContent: 'center' } }));
+    const pick = LetterFall.open(kid);
+    const card = h('section', { class: 'word-card', 'aria-label': next && pick ? 'Pick a letter' : 'Today’s word' });
     const actions = h('div', { class: 'actions' });
-    if (next) {
-      actions.append(h('button', { class: 'btn sun big pulse', html: `${icon('play', 30)}<span>Start</span>`, onclick: () => { Sound.pop(); Lesson.begin(kid, next); } }));
+    if (next && pick) {
+      const tease = h('div', { class: 'fall-tease', 'aria-hidden': 'true' });
+      LetterFall.letters(kid).slice(0, 3).forEach((ch) => {
+        tease.append(h('span', { class: 'fall-bubble c' + (ch.charCodeAt(0) % 6) }, ch.toUpperCase()));
+      });
+      card.append(h('div', { class: 'label' }, 'Next word'), tease, h('p', { class: 'done-note' }, 'Pick a letter!'));
+      actions.append(h('button', { class: 'btn sun big pulse', type: 'button', html: `${icon('play', 30)}<span>Start</span>`, onclick: () => { Sound.pop(); go('#/waterfall'); } }));
     } else {
-      card.append(svgNode(STAMP_100));
-      actions.append(h('button', { class: 'btn small', html: `${icon('redo', 22)}<span>Do it again</span>`, onclick: () => Lesson.begin(kid, shown, { practice: true }) }));
-      if (Store.d.settings.extraWords) actions.append(h('button', { class: 'btn small leaf', html: `${icon('plus', 22)}<span>One more word</span>`, onclick: () => { const w = Plan.addExtra(kid); Lesson.begin(kid, w); } }));
+      const pic = h('button', { class: 'emoji pic', style: { background: 'none', border: 0, padding: 0 }, 'aria-label': `Hear ${shown.w}`, onclick: () => { pic.classList.remove('bounce'); void pic.offsetWidth; pic.classList.add('bounce'); Speech.speak(shown.w, { rate: 0.85 }); } }, shown.e);
+      card.append(h('div', { class: 'label' }, next ? 'Today’s word' : 'All done today!'), pic, h('div', { html: StrokeFont.wordSVG(shown.w, { rules: true, stroke: 11 }), style: { width: '100%', display: 'flex', justifyContent: 'center' } }));
+      if (next) {
+        actions.append(h('button', { class: 'btn sun big pulse', html: `${icon('play', 30)}<span>Start</span>`, onclick: () => { Sound.pop(); Lesson.begin(kid, next); } }));
+      } else {
+        card.append(svgNode(STAMP_100));
+        actions.append(h('button', { class: 'btn small', html: `${icon('redo', 22)}<span>Do it again</span>`, onclick: () => Lesson.begin(kid, shown, { practice: true }) }));
+        if (Store.d.settings.extraWords) actions.append(h('button', { class: 'btn small leaf', type: 'button', html: `${icon('plus', 22)}<span>One more word</span>`, onclick: () => {
+          if (pick) { Sound.pop(); go('#/waterfall'); return; }
+          const w = Plan.addExtra(kid); Lesson.begin(kid, w);
+        } }));
+      }
     }
     card.append(actions);
     const tiles = h('div', { class: 'tiles' },
@@ -5235,6 +5365,121 @@ const Screens = {
     col.append(card, tiles, h('div', { class: 'week-label' }, 'This week'), week);
     scr.append(this.kidTop(kid), col);
     root.append(scr);
+  },
+  letterWaterfall(root) {
+    const kid = Kids.active();
+    if (!kid || !LetterFall.open(kid)) { go('#/kid', true); return; }
+    const letters = LetterFall.letters(kid);
+    const scr = h('div', { class: 'screen kid waterfall' });
+    let alive = true;
+    let chosen = false;
+    const back = () => { alive = false; Speech.cancel(); go('#/kid'); };
+    const sparks = (btn) => {
+      const colors = ['#fff', '#FFC43D', '#4CC27A', '#A58BFA', '#FF9CC8', '#6EC3F4'];
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+        const dist = 32;
+        btn.append(h('i', { class: 'spark', 'aria-hidden': 'true', style: {
+          background: colors[i],
+          '--dx': (Math.cos(ang) * dist).toFixed(1) + 'px',
+          '--dy': (Math.sin(ang) * dist).toFixed(1) + 'px',
+        } }));
+      }
+    };
+    const choose = async (ch, btn) => {
+      if (!alive || chosen) return;
+      const word = LetterFall.wordFor(kid, ch);
+      if (!word) return;
+      chosen = true;
+      scr.classList.add('is-chosen');
+      if (btn) { btn.classList.add('burst'); sparks(btn); }
+      Sound.pop();
+      const said = Speech.speak(letterSay(ch));
+      await Promise.all([
+        sleep(420),
+        Promise.race([Promise.resolve(said).catch(() => {}), sleep(1000)]),
+      ]);
+      if (!alive) return;
+      const ok = LetterFall.launch(kid, ch);
+      if (!ok && alive) { chosen = false; scr.classList.remove('is-chosen'); }
+    };
+    const stage = h('div', { class: 'fall-stage', role: 'group', 'aria-label': 'Letter waterfall' });
+    const grid = h('div', { class: 'fall-grid', role: 'group', 'aria-label': 'Pick a letter' });
+    const onPick = (e) => {
+      const btn = e.target.closest && e.target.closest('.fall-bubble');
+      if (!btn || btn.tagName !== 'BUTTON') return;
+      if (btn.dataset.letter) choose(btn.dataset.letter, btn);
+    };
+    stage.addEventListener('click', onPick);
+    grid.addEventListener('click', onPick);
+    letters.forEach((ch) => {
+      grid.append(h('button', {
+        type: 'button',
+        class: 'fall-bubble c' + (ch.charCodeAt(0) % 6),
+        'aria-label': 'Letter ' + ch.toUpperCase(),
+        dataset: { letter: ch },
+      }, ch.toUpperCase()));
+    });
+    scr.append(
+      h('div', { class: 'fall-head' },
+        h('button', { class: 'icon-btn fall-back', type: 'button', 'aria-label': 'Back', html: icon('back', 32), onclick: back }),
+        h('h1', { class: 'kid-title fall-prompt' }, 'Pick a letter!'),
+        h('span', { 'aria-hidden': 'true' })),
+      stage,
+      grid,
+    );
+    root.append(scr);
+    const width = window.innerWidth || 390;
+    const colCount = Math.min(letters.length, width >= 900 ? 6 : width >= 640 ? 5 : width >= 480 ? 4 : 3) || 1;
+    const mixed = shuffle(letters, seeded(kid.id + ':fall'));
+    const columns = Array.from({ length: colCount }, () => []);
+    mixed.forEach((ch, i) => columns[i % colCount].push(ch));
+    const pitch = 102;
+    const minHalf = Math.max(stage.clientHeight || (window.innerHeight - 150), 560) + pitch;
+    const speed = 32;
+    columns.forEach((base, col) => {
+      if (!base.length) return;
+      let seq = base.slice();
+      let guard = 0;
+      while (seq.length * pitch < minHalf && guard < 12) { seq = seq.concat(base); guard++; }
+      const half = h('div', { class: 'fall-half' });
+      seq.forEach((ch, i) => {
+        const slot = h('div', { class: 'fall-slot' });
+        const tilt = ((i % 5) - 2) * 1.5;
+        const nudge = ((i % 3) - 1) * 6;
+        slot.style.transform = `translateX(${nudge}px) rotate(${tilt}deg)`;
+        const btn = h('button', {
+          type: 'button',
+          class: 'fall-bubble c' + ((ch.charCodeAt(0) + col) % 6),
+          'aria-label': 'Letter ' + ch.toUpperCase(),
+          dataset: { letter: ch },
+        }, ch.toUpperCase());
+        if (i >= base.length) { btn.tabIndex = -1; btn.setAttribute('aria-hidden', 'true'); }
+        slot.append(btn);
+        half.append(slot);
+      });
+      const track = h('div', { class: 'fall-track' });
+      const mult = [1, 1.1, 0.9, 1.05, 0.92, 1.14][col % 6];
+      const dur = Math.max(18, (seq.length * pitch) / speed * mult);
+      track.style.setProperty('--dur', dur.toFixed(2) + 's');
+      track.style.setProperty('--delay', (-dur * ((0.13 + col * 0.21) % 1)).toFixed(2) + 's');
+      track.append(half);
+      const clone = half.cloneNode(true);
+      clone.setAttribute('aria-hidden', 'true');
+      clone.querySelectorAll('button').forEach((b) => { b.tabIndex = -1; });
+      track.append(clone);
+      stage.append(h('div', { class: 'fall-col' }, track));
+    });
+    const prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    const onKey = (e) => { if (e.key === 'Escape') back(); };
+    window.addEventListener('keydown', onKey);
+    View.cleanup = () => {
+      alive = false;
+      document.documentElement.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+    Speech.speak('Pick a letter!');
   },
   stickers(root) {
     const kid = Kids.active();
@@ -5734,6 +5979,7 @@ async function render() {
   switch (route) {
     case '': Screens.picker(app); break;
     case 'kid': Screens.kidHome(app); break;
+    case 'waterfall': Screens.letterWaterfall(app); break;
     case 'lesson': Lesson.render(app); View.cleanup = () => { Lesson.cleanupStep(); Speech.cancel(); }; break;
     case 'colour': parts[1] ? Colouring.renderBook(app, parts[1]) : Colouring.renderShelf(app); break;
     case 'paint': Colouring.renderPaint(app, parts[1]); break;
@@ -5779,7 +6025,7 @@ function boot() {
     Store.save();
   }
   setTimeout(() => Cloud.flush(), 1200);
-  window.__kw = { Store, Kids, Plan, Stats, Lesson, Cloud, Art, WORDS, Speech, Sound, StrokeFont, render, go };
+  window.__kw = { Store, Kids, Plan, Stats, Lesson, Cloud, Art, WORDS, Speech, Sound, StrokeFont, render, go, LetterFall };
 }
 boot();
 
