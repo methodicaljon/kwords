@@ -140,6 +140,7 @@ def specs():
         'Great tracing!',
         'Beautiful letters!',
         'Wow, nice tracing!',
+        'Pick a letter!',
     ):
         add(line)
     for line in warmups():
