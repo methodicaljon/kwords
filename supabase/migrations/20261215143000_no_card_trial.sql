@@ -11,6 +11,7 @@ revoke all on schema kw_private from public, anon, authenticated;
 create or replace function kw_private.guard_subscriptions()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   -- The trial RPC and the Stripe webhook run as the function owner or

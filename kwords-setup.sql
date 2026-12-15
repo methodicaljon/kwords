@@ -209,6 +209,7 @@ grant execute on function public.kw_start_trial() to authenticated;
 create or replace function kw_private.guard_subscriptions()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   if current_user in ('anon', 'authenticated', 'authenticator')
