@@ -47,15 +47,22 @@ export function billingNormalizeCurrency(currency, country) {
   return 'usd';
 }
 
+/* A no-card trial already set trial_end. Checkout after that is an upgrade,
+   at the listed price, without a second free month. */
 export function shouldGrantTrial(row) {
-  return !(row && row.stripe_subscription_id);
+  if (!row) return true;
+  if (row.stripe_subscription_id) return false;
+  if (row.trial_end) return false;
+  return true;
 }
 
 /* past_due / unpaid / paused still have an open Stripe subscription.
-   A second Checkout would stack another subscription, so send them to the portal. */
+   A second Checkout would stack another subscription, so send them to the portal.
+   A no-card trial (trialing, no Stripe subscription) can still check out early. */
 export function checkoutBlockReason(row, now) {
   if (!row) return null;
-  if (billingIsEntitled(row, now)) return 'This account already has a subscription.';
+  const noCardTrial = row.status === 'trialing' && !row.stripe_subscription_id;
+  if (billingIsEntitled(row, now) && !noCardTrial) return 'This account already has a subscription.';
   if (row.status === 'past_due' || row.status === 'unpaid' || row.status === 'paused') {
     return 'Update the card in Manage billing. A new trial can’t start while that subscription is still open.';
   }

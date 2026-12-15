@@ -142,14 +142,38 @@ test('checkout session is a 30-day subscription that always collects a card', ()
   assert.equal(shouldGrantTrial(null), true);
   assert.equal(shouldGrantTrial({ status: 'incomplete' }), true);
   assert.equal(shouldGrantTrial({ stripe_subscription_id: 'sub_123', status: 'canceled' }), false);
+  assert.equal(shouldGrantTrial({ status: 'trialing', trial_end: future }), false);
 });
 
-test('a second checkout is blocked while a subscription is open', () => {
+test('a second checkout is blocked while a Stripe subscription is open', () => {
   assert.equal(checkoutBlockReason(null), null);
-  assert.match(checkoutBlockReason({ status: 'trialing', current_period_end: future }), /already has a subscription/);
+  assert.match(checkoutBlockReason({ status: 'trialing', current_period_end: future, stripe_subscription_id: 'sub_1' }), /already has a subscription/);
+  assert.equal(checkoutBlockReason({ status: 'trialing', trial_end: future }), null);
   assert.match(checkoutBlockReason({ status: 'past_due' }), /Manage billing/);
   assert.match(checkoutBlockReason({ status: 'unpaid' }), /Manage billing/);
   assert.equal(checkoutBlockReason({ status: 'canceled', stripe_subscription_id: 'sub_1' }), null);
+});
+
+test('the page offers a playable first word and a no-card trial', () => {
+  assert.match(html, /Help your child learn to read in just 5 minutes a day\./);
+  assert.match(html, /Fun, interactive early reading activities for ages 3–6\./);
+  assert.match(html, /Let’s Play! →/);
+  assert.match(html, /Free to try · No signup · No credit card/);
+  assert.match(html, /Save progress & continue free/);
+  assert.match(html, /No credit card required/);
+  assert.match(html, /hero_tap/);
+  assert.match(html, /hero_hear/);
+  assert.match(html, /hero_play/);
+  assert.match(html, /trial_started_no_card/);
+  assert.match(html, /return_visit/);
+  assert.match(html, /kw_start_trial/);
+  assert.match(sql, /function public\.kw_start_trial/);
+  assert.match(sql, /hero_play/);
+  assert.match(sql, /trial_started_no_card/);
+  assert.match(sql, /return_visit/);
+  assert.match(sql, /is_internal/);
+  assert.match(html, /\$39/);
+  assert.match(html, /\$6\.99/);
 });
 
 test('webhook signature accepts v1 and rejects tampering, staleness, and v0', async () => {
