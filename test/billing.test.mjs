@@ -154,6 +154,23 @@ test('a second checkout is blocked while a Stripe subscription is open', () => {
   assert.equal(checkoutBlockReason({ status: 'canceled', stripe_subscription_id: 'sub_1' }), null);
 });
 
+test('a day streak counts once per calendar day and resets after a miss', () => {
+  const fn = new Function(
+    [extractFunction(html, 'localDate'), extractFunction(html, 'parseDate'), extractFunction(html, 'addDays'), extractFunction(html, 'dayStreakVisible'), extractFunction(html, 'dayStreakAdvance')].join('\n')
+    + '\nreturn { dayStreakVisible, dayStreakAdvance };',
+  )();
+  const today = '2026-12-15';
+  const first = fn.dayStreakAdvance(null, today);
+  assert.deepEqual(first, { n: 1, last: today });
+  assert.equal(fn.dayStreakVisible(first, today), 1);
+  assert.deepEqual(fn.dayStreakAdvance(first, today), { n: 1, last: today });
+  const next = fn.dayStreakAdvance(first, '2026-12-16');
+  assert.deepEqual(next, { n: 2, last: '2026-12-16' });
+  assert.equal(fn.dayStreakVisible(first, '2026-12-16'), 1);
+  assert.equal(fn.dayStreakVisible(first, '2026-12-17'), 0);
+  assert.deepEqual(fn.dayStreakAdvance({ n: 4, last: '2026-12-13' }, today), { n: 1, last: today });
+});
+
 test('the page offers a playable first word and a no-card trial', () => {
   assert.match(html, /Help your child learn to read in just 5 minutes a day\./);
   assert.match(html, /Fun, interactive early reading activities for ages 3–6\./);
@@ -174,6 +191,14 @@ test('the page offers a playable first word and a no-card trial', () => {
   assert.match(sql, /is_internal/);
   assert.match(html, /\$39/);
   assert.match(html, /\$6\.99/);
+  assert.match(html, /parent_feedback/);
+  assert.match(html, /What should we add next\?/);
+  assert.match(html, /kwords\.daystreak/);
+  assert.match(sql, /parent_feedback/);
+  assert.match(sql, /detail text/);
+  const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261215170000_parent_feedback_event.sql'), 'utf8');
+  assert.match(migration, /parent_feedback/);
+  assert.match(migration, /detail text/);
 });
 
 test('webhook signature accepts v1 and rejects tampering, staleness, and v0', async () => {

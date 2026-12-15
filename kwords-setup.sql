@@ -845,6 +845,7 @@ grant execute on function public.kw_admin_update_feedback(text, bigint, text, te
 
 -- ---------- anonymous funnel (kw_events) ----------
 -- The page posts the event name plus referrer, utm fields and is_internal.
+-- parent_feedback also sends detail (the tap, plus an optional short note).
 -- ?internal=1 on the site sets is_internal. Signed-in owner and cursor-* test
 -- mailboxes are forced internal by the trigger. user_id comes from the session.
 
@@ -860,6 +861,7 @@ alter table public.kw_events add column if not exists utm jsonb not null default
 alter table public.kw_events add column if not exists is_internal boolean not null default false;
 alter table public.kw_events add column if not exists days_since integer;
 alter table public.kw_events add column if not exists user_id uuid;
+alter table public.kw_events add column if not exists detail text;
 
 alter table public.kw_events drop constraint if exists kw_events_days_since_check;
 alter table public.kw_events add constraint kw_events_days_since_check
@@ -887,8 +889,13 @@ alter table public.kw_events add constraint kw_events_event_check
     'hero_hear'::text,
     'hero_play'::text,
     'trial_started_no_card'::text,
-    'return_visit'::text
+    'return_visit'::text,
+    'parent_feedback'::text
   ]));
+
+alter table public.kw_events drop constraint if exists kw_events_detail_check;
+alter table public.kw_events add constraint kw_events_detail_check
+  check (detail is null or char_length(detail) <= 180);
 
 create or replace function kw_private.flag_internal_event()
 returns trigger
@@ -915,6 +922,12 @@ begin
   end if;
   if new.utm is null or pg_column_size(new.utm) > 2000 then
     new.utm := '{}'::jsonb;
+  end if;
+  if new.detail is not null then
+    new.detail := left(btrim(regexp_replace(new.detail, '\s+', ' ', 'g')), 180);
+    if new.detail = '' then
+      new.detail := null;
+    end if;
   end if;
   return new;
 end;
