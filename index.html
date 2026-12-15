@@ -392,6 +392,10 @@ h1.kid-title{font-family:var(--f-display);font-weight:800;font-size:clamp(28px,7
 .g-card h3{font-size:16px;margin:0 0 6px}
 .g-card .sub{color:var(--g-ink-2);margin:0 0 14px;font-size:15px}
 .g-note{color:var(--g-ink-2);font-size:14px}
+.ask-next .sub{margin-bottom:10px}
+.ask-next-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 0}
+.ask-next-opts .g-btn{justify-content:center;width:100%;min-height:48px;padding:8px 10px;touch-action:manipulation}
+.ask-next .g-input{min-height:48px}
 .kid-switch{display:flex;gap:8px;flex-wrap:wrap}
 .kid-switch button{display:flex;align-items:center;gap:8px;border:1px solid var(--g-line);background:var(--g-card);border-radius:999px;padding:5px 14px 5px 5px;font-weight:700}
 .kid-switch button[aria-pressed="true"]{border-color:var(--c-kid);box-shadow:inset 0 0 0 1px var(--c-kid)}
@@ -561,6 +565,7 @@ table.g-table{width:100%;border-collapse:collapse;font-size:14px}
 .land{align-items:center;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:env(safe-area-inset-bottom)}
 .land-wrap{width:min(440px,100%);display:flex;flex-direction:column;gap:0;padding-bottom:28px}
 .land-hero{
+  position:relative;
   min-height:calc(100dvh - max(8px, env(safe-area-inset-top)) - 12px);
   display:flex;flex-direction:column;justify-content:flex-start;gap:8px;
   width:100%;margin:0;padding:2px 0 12px;
@@ -577,6 +582,21 @@ table.g-table{width:100%;border-collapse:collapse;font-size:14px}
 .hero-hear{min-height:48px;font-size:18px;width:100%;box-shadow:var(--lift-sm)}
 .hero-play{width:100%}
 .hero-free{margin:0;text-align:center;font-weight:800;font-size:15px;line-height:1.3;color:#2E3A66}
+/* Day streak: a small calm chip. On the homepage it floats so the hero does not grow. */
+.streak-badge{
+  display:inline-flex;align-items:center;gap:5px;align-self:center;
+  font-family:var(--f-display);font-weight:800;font-size:16px;line-height:1;color:var(--ink);
+  background:#fff;border:3px solid var(--ink);border-radius:999px;
+  padding:5px 12px 5px 8px;box-shadow:var(--lift-sm);min-height:36px;
+}
+.streak-badge .streak-flame{font-size:18px;line-height:1}
+.land-hero > .streak-badge{
+  position:absolute;top:0;right:0;z-index:3;align-self:auto;
+  min-height:30px;font-size:14px;padding:3px 9px 3px 6px;
+  border-width:2px;box-shadow:0 2px 0 var(--ink);
+}
+.land-hero > .streak-badge .streak-flame{font-size:15px}
+.celebrate .streak-badge{min-height:34px}
 .land-lead{margin:0;text-align:center;font-weight:700;font-size:16px;line-height:1.35;color:#2E3A66}
 .achieve-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;width:min(100%,340px);text-align:left}
 .achieve-list li{display:flex;gap:10px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 12px;font-family:var(--f-display);font-weight:800;font-size:18px;box-shadow:var(--lift-sm)}
@@ -774,7 +794,7 @@ h1.kid-title.fall-prompt{margin:0;font-size:clamp(24px,6.6vw,38px);line-height:1
 /* ---- 01-util.js ---- */
 'use strict';
 /* Kwords: word of the day for ages 3–6. Single-file app, no build step needed to host. */
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -797,6 +817,21 @@ function daysBetween(a, b) {
   return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / 86400000);
 }
 function addDays(s, n) { const d = parseDate(s); d.setDate(d.getDate() + n); return localDate(d); }
+/* One calm count per calendar day a word is finished.
+   The number stays through the next day, then drops to 0 if that day is missed. */
+function dayStreakVisible(saved, today) {
+  const n = saved && (saved.n | 0) > 0 ? Math.min(saved.n | 0, 999) : 0;
+  const last = saved && typeof saved.last === 'string' ? saved.last : '';
+  if (!n || (last !== today && last !== addDays(today, -1))) return 0;
+  return n;
+}
+function dayStreakAdvance(saved, today) {
+  const n = dayStreakVisible(saved, today);
+  const last = saved && typeof saved.last === 'string' ? saved.last : '';
+  if (last === today && n > 0) return { n, last: today };
+  if (last === addDays(today, -1) && n > 0) return { n: Math.min(n + 1, 999), last: today };
+  return { n: 1, last: today };
+}
 function ordinal(n) {
   n = Math.round(n);
   const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
@@ -935,6 +970,7 @@ CONFIG.supabaseKey = String(CONFIG.supabaseKey || '').trim();
 
 /* Anonymous funnel counts. word_* is the 3-word preview.
    visit and word_* are one row per name per browser session, so a double tap does not add another.
+   parent_feedback is one tap from Grown-ups. detail carries the choice and an optional note.
    ?internal=1 sticks a flag on this browser. Owner and cursor-* mailboxes are internal too. */
 const TRACK_EVENTS = {
   visit: 1, name_entered: 1, level1_start: 1, level1_finish: 1, play_more: 1,
@@ -942,7 +978,7 @@ const TRACK_EVENTS = {
   word_1_hear: 1, word_1_trace: 1, word_1_spell: 1,
   word_1_done: 1, word_2_done: 1, word_3_done: 1,
   hero_tap: 1, hero_hear: 1, hero_play: 1,
-  trial_started_no_card: 1, return_visit: 1,
+  trial_started_no_card: 1, return_visit: 1, parent_feedback: 1,
 };
 const INTERNAL_KEY = 'kwords.internal';
 function internalEmail(email) {
@@ -999,6 +1035,10 @@ function track(event, extra) {
       is_internal: internal,
     };
     if (extra && extra.days_since != null) body.days_since = extra.days_since | 0;
+    if (extra && extra.detail) {
+      const detail = String(extra.detail).replace(/\s+/g, ' ').trim().slice(0, 180);
+      if (detail) body.detail = detail;
+    }
     const headers = { apikey: CONFIG.supabaseKey, 'Content-Type': 'application/json', Prefer: 'return=minimal' };
     try {
       const session = Auth.load();
@@ -1177,6 +1217,27 @@ function storagePersist(area) {
 }
 const Persist = storagePersist('local');
 const SessionPersist = storagePersist('session');
+const DAY_STREAK_KEY = 'kwords.daystreak';
+function loadDayStreak() {
+  try {
+    const raw = JSON.parse(Persist.get(DAY_STREAK_KEY) || 'null');
+    if (raw && typeof raw === 'object') return { n: raw.n | 0, last: typeof raw.last === 'string' ? raw.last : '' };
+  } catch (e) { /* a bad save just starts again */ }
+  return { n: 0, last: '' };
+}
+function markDayStreak() {
+  const next = dayStreakAdvance(loadDayStreak(), localDate());
+  Persist.set(DAY_STREAK_KEY, JSON.stringify(next));
+  return next;
+}
+function streakBadgeEl() {
+  const n = dayStreakVisible(loadDayStreak(), localDate());
+  if (!n) return null;
+  const days = n === 1 ? '1 day' : n + ' days';
+  return h('div', { class: 'streak-badge', 'aria-label': days + ' streak' },
+    h('span', { class: 'streak-flame', 'aria-hidden': 'true' }, '🔥'),
+    days);
+}
 const Store = {
   KEY: 'kwords.v1',
   d: null,
@@ -2666,6 +2727,7 @@ const Lesson = {
       s.freeCount = FreePlay.recordDistinct(s.word.w);
       if (s.freeCount >= 1 && s.freeCount <= FreePlay.LIMIT) track('word_' + s.freeCount + '_done');
     }
+    try { markDayStreak(); } catch (e) { /* the cheer still plays */ }
     this.celebrate({ stars, sticker });
   },
   celebrate({ stars, sticker }) {
@@ -2727,6 +2789,8 @@ const Lesson = {
     const parts = [canvas, sparkles];
     if (place && !askSignup) parts.push(previewProgress(place.n, place.total, 'done'));
     parts.push(h('h1', { class: 'big-title' }, title));
+    const streakEl = streakBadgeEl();
+    if (streakEl) parts.push(streakEl);
     if (askSignup) {
       const checks = h('ul', { class: 'achieve-list' });
       ['3 words completed', 'Letters practised', 'First achievement earned'].forEach((label) => {
@@ -4027,6 +4091,52 @@ async function parentGate() {
   return false;
 }
 
+const PARENT_NEXT_KEY = 'kwords.parentnext';
+const PARENT_NEXT_OPTIONS = [
+  ['more_words', 'More words'],
+  ['letter_sounds', 'Letter sounds'],
+  ['short_stories', 'Short stories'],
+  ['something_else', 'Something else'],
+];
+/* One tap inside Grown-ups. Never part of the child lesson. */
+function parentAskNext() {
+  const card = h('section', { class: 'g-card ask-next', 'aria-label': 'What should we add next?' });
+  let saved = null;
+  try { saved = JSON.parse(Persist.get(PARENT_NEXT_KEY) || 'null'); } catch (e) { saved = null; }
+  const thanks = () => {
+    card.textContent = '';
+    card.append(
+      h('h2', null, 'Thanks'),
+      h('p', { class: 'sub', style: { margin: '0' } }, 'We got it. That helps us choose what to add next.'));
+  };
+  if (saved && saved.choice) { thanks(); return card; }
+  const note = h('input', {
+    class: 'g-input', type: 'text', maxlength: '120', placeholder: 'Optional note',
+    'aria-label': 'Optional note', autocomplete: 'off', enterkeyhint: 'done',
+  });
+  const row = h('div', { class: 'ask-next-opts', role: 'group', 'aria-label': 'Choices' });
+  let sent = false;
+  const send = (choice) => {
+    if (sent) return;
+    sent = true;
+    $$('button', row).forEach((b) => { b.disabled = true; });
+    const text = note.value.replace(/\s+/g, ' ').trim().slice(0, 120);
+    const detail = text ? choice + ': ' + text : choice;
+    try { track('parent_feedback', { detail }); } catch (e) { /* never block the page */ }
+    try { Persist.set(PARENT_NEXT_KEY, JSON.stringify({ choice, text, at: localDate() })); } catch (e) { /* private mode */ }
+    thanks();
+  };
+  PARENT_NEXT_OPTIONS.forEach(([id, label]) => {
+    row.append(h('button', { type: 'button', class: 'g-btn', onclick: () => send(id) }, label));
+  });
+  card.append(
+    h('h2', null, 'What should we add next?'),
+    h('p', { class: 'sub' }, 'One tap. A short note is optional.'),
+    note,
+    row);
+  return card;
+}
+
 const Grown = {
   tab: 'progress',
   kidId: null,
@@ -4063,6 +4173,7 @@ const Grown = {
   tab_progress(body) {
     const draw = () => {
       body.textContent = '';
+      body.append(parentAskNext());
       const kids = Kids.all();
       if (!kids.length) { body.append(h('div', { class: 'g-card' }, h('h2', null, 'No children yet'), h('p', { class: 'sub' }, 'Add a child in Settings to start.'))); return; }
       this.kidSwitch(body, draw);
@@ -4189,6 +4300,7 @@ const Grown = {
 
   /* ----- ideas & feedback portal ----- */
   tab_ideas(body) {
+    body.append(parentAskNext());
     const form = h('form', { class: 'g-card', novalidate: true });
     let category = 'idea';
     const cats = h('div', { class: 'seg', role: 'group', 'aria-label': 'Kind of idea' });
@@ -4413,7 +4525,7 @@ const Grown = {
           } }, 'Sign out')));
     }
 
-    body.append(kidsCard, voiceCard, lessonCard, drawCard, soundCard, dataCard, accountCard, ownerCard);
+    body.append(parentAskNext(), kidsCard, voiceCard, lessonCard, drawCard, soundCard, dataCard, accountCard, ownerCard);
   },
   seg(options, current, onPick) {
     const g = h('div', { class: 'seg', role: 'group' });
@@ -5529,7 +5641,8 @@ const Screens = {
         h('div', { class: 'hero-card', 'aria-label': 'The word cat' }, cat, wordBox),
         hear,
         h('button', { class: 'btn sun big block hero-play', type: 'button', id: 'try-word-1', onclick: play }, 'Let’s Play! →'),
-        h('p', { class: 'hero-free' }, 'Free to try · No signup · No credit card')),
+        h('p', { class: 'hero-free' }, 'Free to try · No signup · No credit card'),
+        streakBadgeEl()),
       h('section', { class: 'land-more', id: 'pricing', 'aria-label': 'After the free trial' },
         h('h2', { class: 'land-h2' }, 'After 30 free days'),
         h('div', { class: 'land-steps' },
@@ -5551,6 +5664,7 @@ const Screens = {
       h('div', { html: logoSVG(58), style: { marginTop: '8px' } }),
       h('div', { class: 'avatar emoji', style: { background: avatarColor(kid.avatar), margin: '0 auto' } }, kid.avatar),
       h('h1', { class: 'kid-title' }, childName(kid) ? `Hi, ${kid.name}!` : 'Hi!'),
+      streakBadgeEl(),
       h('p', { class: 'center', style: { color: 'var(--ink-2)', fontWeight: '700', margin: '0' } }, 'Your word is waiting.'),
       h('button', { class: 'btn sun big pulse', type: 'button', onclick: () => startFreeLesson(kid) }, 'Let’s play'),
       h('button', { class: 'grown-link', type: 'button', html: `${icon('lock', 18)}<span>Grown-ups? Sign in</span>`, onclick: async () => {
@@ -5678,7 +5792,7 @@ const Screens = {
     const week = h('div', { class: 'week', 'aria-label': 'This week' });
     Stats.weekDots(kid).forEach((d) => week.append(h('div', { class: 'day' + (d.done ? ' done' : '') + (d.today ? ' today' : '') },
       h('span', { class: 'dot', html: d.done ? icon('star', 20) : '' }), d.label)));
-    col.append(card, tiles, h('div', { class: 'week-label' }, 'This week'), week);
+    col.append(streakBadgeEl(), card, tiles, h('div', { class: 'week-label' }, 'This week'), week);
     scr.append(this.kidTop(kid), col);
     root.append(scr);
   },
