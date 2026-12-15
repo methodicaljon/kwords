@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#CFEAFB">
-<meta name="description" content="Your kid's first words, one a day. Ages 3–6. Hear it, spell it, say it. Try 3 words free, no signup.">
+<meta name="description" content="Help your child learn to read in just 5 minutes a day. Fun, interactive early reading activities for ages 3–6. Free to try, no signup, no credit card.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Kwords">
 <meta property="og:url" content="https://getkwords.com/">
-<meta property="og:title" content="Your kid's first words, one a day">
-<meta property="og:description" content="Ages 3–6. Hear it, spell it, say it. Try 3 words free, no signup. Five minutes a day, then $6.99 a month or $39 a year after a 30-day free trial.">
+<meta property="og:title" content="Help your child learn to read in just 5 minutes a day">
+<meta property="og:description" content="Fun, interactive early reading activities for ages 3–6. Free to try, no signup, no credit card. Then $6.99 a month or $39 a year.">
 <meta property="og:image" content="https://getkwords.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Your kid's first words, one a day">
-<meta name="twitter:description" content="Ages 3–6. Hear it, spell it, say it. Try 3 words free, no signup.">
+<meta name="twitter:title" content="Help your child learn to read in just 5 minutes a day">
+<meta name="twitter:description" content="Fun, interactive early reading activities for ages 3–6. Free to try, no signup, no credit card.">
 <meta name="twitter:image" content="https://getkwords.com/og.png">
 <title>Kwords</title>
 <script>
@@ -561,12 +561,30 @@ table.g-table{width:100%;border-collapse:collapse;font-size:14px}
 .land{align-items:center;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:env(safe-area-inset-bottom)}
 .land-wrap{width:min(440px,100%);display:flex;flex-direction:column;gap:0;padding-bottom:28px}
 .land-hero{
-  min-height:calc(100dvh - max(8px, env(safe-area-inset-top)) - env(safe-area-inset-bottom));
-  display:flex;flex-direction:column;justify-content:center;gap:10px;
-  width:100%;margin:0;padding:2px 0 8px;
+  min-height:calc(100dvh - max(8px, env(safe-area-inset-top)) - 12px);
+  display:flex;flex-direction:column;justify-content:flex-start;gap:8px;
+  width:100%;margin:0;padding:2px 0 12px;
 }
-.land h1{font-size:clamp(30px,8.2vw,34px);line-height:1.05;margin:0;text-align:center;text-wrap:balance}
+.land h1{font-size:clamp(26px,6.7vw,32px);line-height:1.12;margin:0;text-align:center;text-wrap:balance}
+.hero-sub{margin:0;text-align:center;font-weight:700;font-size:16px;line-height:1.3;color:#2E3A66}
+.hero-card{background:#fff;border:3px solid var(--ink);border-radius:26px;box-shadow:var(--lift);padding:6px 12px 10px;display:flex;flex-direction:column;align-items:center;gap:0}
+.hero-cat{font-size:76px;line-height:1;background:none;border:0;padding:2px 8px;min-height:76px;min-width:76px}
+.hero-word{width:min(100%,300px);margin-top:-4px}
+.hero-word .word-svg{width:100%;height:auto;max-height:72px}
+.hero-word .lt{cursor:pointer;transform-box:fill-box;transform-origin:center}
+.hero-word .lt.hero-pop{animation:heroink .4s ease}
+@keyframes heroink{40%{filter:drop-shadow(0 0 6px #E8434F)}}
+.hero-hear{min-height:48px;font-size:18px;width:100%;box-shadow:var(--lift-sm)}
+.hero-play{width:100%}
+.hero-free{margin:0;text-align:center;font-weight:800;font-size:15px;line-height:1.3;color:#2E3A66}
 .land-lead{margin:0;text-align:center;font-weight:700;font-size:16px;line-height:1.35;color:#2E3A66}
+.achieve-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;width:min(100%,340px);text-align:left}
+.achieve-list li{display:flex;gap:10px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 12px;font-family:var(--f-display);font-weight:800;font-size:18px;box-shadow:var(--lift-sm)}
+.achieve-list .tick{color:#1F8A4C;font-size:22px;width:1.2em;text-align:center;flex:none}
+.achieve-note{margin:0;font-family:var(--f-display);font-weight:800;font-size:18px;line-height:1.25;color:#2E3A66;max-width:340px}
+.achieve-fine{margin:0;font-size:15px;font-weight:800;color:#2E3A66}
+.name-ask{width:min(100%,340px);flex:1 0 100%;display:flex;flex-direction:column;gap:8px}
+.name-ask .input{text-align:center;font-family:var(--f-display);font-weight:800}
 .land-quick .input::placeholder{color:var(--ink-2);opacity:1}
 .land-hint{margin:0;text-align:center;font-weight:700;font-size:14px;line-height:1.3;color:var(--ink-2)}
 .land-note{margin:0;text-align:center;font-weight:700;font-size:16px;line-height:1.35;color:var(--ink-2)}
@@ -756,7 +774,7 @@ h1.kid-title.fall-prompt{margin:0;font-size:clamp(24px,6.6vw,38px);line-height:1
 /* ---- 01-util.js ---- */
 'use strict';
 /* Kwords: word of the day for ages 3–6. Single-file app, no build step needed to host. */
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -915,33 +933,109 @@ const CONFIG = Object.assign({ appName: 'Kwords', supabaseUrl: '', supabaseKey: 
 CONFIG.supabaseUrl = String(CONFIG.supabaseUrl || '').trim().replace(/\/+$/, '');
 CONFIG.supabaseKey = String(CONFIG.supabaseKey || '').trim();
 
-/* Anonymous funnel counts. The body is only the event name.
-   word_* is the 3-word preview. One row per name per browser session, so a double tap does not add another. */
+/* Anonymous funnel counts. word_* is the 3-word preview.
+   visit and word_* are one row per name per browser session, so a double tap does not add another.
+   ?internal=1 sticks a flag on this browser. Owner and cursor-* mailboxes are internal too. */
 const TRACK_EVENTS = {
   visit: 1, name_entered: 1, level1_start: 1, level1_finish: 1, play_more: 1,
   gate_pass: 1, signup_view: 1, signup_submit: 1, checkout_start: 1,
   word_1_hear: 1, word_1_trace: 1, word_1_spell: 1,
   word_1_done: 1, word_2_done: 1, word_3_done: 1,
+  hero_tap: 1, hero_hear: 1, hero_play: 1,
+  trial_started_no_card: 1, return_visit: 1,
 };
-function track(event) {
+const INTERNAL_KEY = 'kwords.internal';
+function internalEmail(email) {
+  const em = String(email || '').trim().toLowerCase();
+  return em === 'jonzormann@gmail.com' || em === 'jon@getkwords.com' || /^cursor-[^@]+@getkwords\.com$/.test(em);
+}
+function captureTraffic() {
+  let params;
+  try { params = new URLSearchParams(location.search); } catch (e) { params = new URLSearchParams(); }
+  if (params.get('internal') === '1') Persist.set(INTERNAL_KEY, '1');
+  else if (params.get('internal') === '0') Persist.remove(INTERNAL_KEY);
+  let saved = {};
+  try { saved = JSON.parse(SessionPersist.get('kwords.attr') || '{}') || {}; } catch (e) { saved = {}; }
+  const utm = saved.utm && typeof saved.utm === 'object' ? saved.utm : {};
+  params.forEach((v, k) => {
+    if (k === 'utm_source' || k.indexOf('utm_') === 0) utm[k] = String(v).slice(0, 200);
+  });
+  const attr = {
+    referrer: saved.referrer || String(document.referrer || '').slice(0, 500),
+    utm_source: utm.utm_source || '',
+    utm: utm,
+  };
+  SessionPersist.set('kwords.attr', JSON.stringify(attr));
+  return attr;
+}
+function trafficInternal() {
+  if (Persist.get(INTERNAL_KEY) === '1') return true;
+  try {
+    const user = Auth.user();
+    if (user && internalEmail(user.email)) return true;
+  } catch (e) { /* signed out */ }
+  return false;
+}
+function track(event, extra) {
   try {
     if (!TRACK_EVENTS[event]) return;
     if (!CONFIG.supabaseUrl || !CONFIG.supabaseKey) return;
+    const attr = captureTraffic();
     const host = location.hostname;
-    if (location.protocol === 'file:' || host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]') return;
+    const local = location.protocol === 'file:' || host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
+    const internal = trafficInternal();
+    if (local && !internal) return;
     if ((location.hash || '').replace(/^#\/?/, '').split('/')[0] === 'internal') return;
     if (event === 'visit' || event.slice(0, 5) === 'word_') {
       const key = 'kwords.track.' + event;
       if (SessionPersist.get(key)) return;
       SessionPersist.set(key, '1');
     }
+    const body = {
+      event: event,
+      referrer: attr.referrer || null,
+      utm_source: attr.utm_source || null,
+      utm: attr.utm && Object.keys(attr.utm).length ? attr.utm : {},
+      is_internal: internal,
+    };
+    if (extra && extra.days_since != null) body.days_since = extra.days_since | 0;
+    const headers = { apikey: CONFIG.supabaseKey, 'Content-Type': 'application/json', Prefer: 'return=minimal' };
+    try {
+      const session = Auth.load();
+      if (session && session.access_token) headers.Authorization = 'Bearer ' + session.access_token;
+    } catch (e) { /* still count the visit */ }
     fetch(CONFIG.supabaseUrl + '/rest/v1/kw_events', {
       method: 'POST',
       keepalive: true,
-      headers: { apikey: CONFIG.supabaseKey, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify({ event: event }),
+      headers: headers,
+      body: JSON.stringify(body),
     }).catch(function () {});
   } catch (err) { /* never block the lesson */ }
+}
+function noteReturnVisit() {
+  const session = Auth.load();
+  if (!session || !session.user) return;
+  const finish = (created) => {
+    const start = new Date(created || '');
+    if (Number.isNaN(start.getTime())) return;
+    const days = daysBetween(localDate(start), localDate());
+    if (days < 1) return;
+    const key = 'kwords.return.' + session.user.id + '.' + localDate();
+    if (Persist.get(key)) return;
+    Persist.set(key, '1');
+    track('return_visit', { days_since: days });
+  };
+  if (session.user.created_at) { finish(session.user.created_at); return; }
+  fetch(CONFIG.supabaseUrl + '/auth/v1/user', { headers: Auth.userHeaders(session) })
+    .then((res) => res.ok ? res.json() : null)
+    .then((user) => {
+      if (!user || !user.created_at) return;
+      session.user.created_at = user.created_at;
+      if (user.email) session.user.email = user.email;
+      Auth.save(session);
+      finish(user.created_at);
+    })
+    .catch(function () {});
 }
 
 /* ---------- curriculum ----------
@@ -1133,9 +1227,10 @@ const Kids = {
   get(id) { return Store.d.kids.find((k) => k.id === id) || null; },
   active() { return this.get(Store.d.activeKid) || Store.d.kids[0] || null; },
   setActive(id) { Store.d.activeKid = id; Store.save(); },
-  add({ name, age, avatar, level }) {
+  add({ name, age, avatar, level, named }) {
     const years = kidAge(age);
-    const kid = { id: uuid(), name: String(name || 'Me').trim().slice(0, 24) || 'Me', age: years, avatar: avatar || AVATARS[0][0],
+    const typed = String(name || '').trim().slice(0, 24);
+    const kid = { id: uuid(), name: typed || 'Friend', named: named === false ? false : !!typed, age: years, avatar: avatar || AVATARS[0][0],
       level: level || levelForAge(years), traceMode: 'auto', createdAt: Date.now() };
     Store.d.kids.push(kid);
     Store.ensureProgress(kid);
@@ -2585,17 +2680,36 @@ const Lesson = {
     const freeWord = !s.practice && isFreePreviewWord(kid, word);
     const askSignup = freeWord && FreePlay.blocked();
     const place = freeWord ? freePreviewPlace(word, kid) : null;
+    const askName = !!(freeWord && place && place.n === 1 && !kid.nameAsked);
+    const who = childName(kid) || 'your child';
     if (askSignup) {
       buttons.append(h('button', { class: 'btn sun big pulse trial-go', type: 'button', onclick: () => {
         Speech.cancel();
         ov.remove();
         this.s = null;
         View.plea = false;
+        View.accountMode = 'signup';
         View.showAccount = true;
         go('#/');
-      } }, 'Start your 30-day free trial'));
+      } }, 'Save progress & continue free'));
+    } else if (askName) {
+      const nameInput = h('input', {
+        class: 'input', maxlength: 24, placeholder: 'Child’s name', 'aria-label': 'Child’s name',
+        autocomplete: 'given-name', autocapitalize: 'words', enterkeyhint: 'go',
+      });
+      const goNext = () => {
+        rememberChildName(kid, nameInput.value);
+        Speech.cancel();
+        ov.remove();
+        this.s = null;
+        startFreeLesson(Kids.get(kid.id) || kid);
+      };
+      nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); goNext(); } });
+      buttons.append(h('div', { class: 'name-ask' },
+        h('p', { class: 'achieve-note' }, 'What’s their name?'),
+        nameInput,
+        h('button', { class: 'btn leaf big pulse', type: 'button', onclick: goNext }, 'Next word!')));
     } else if (freeWord) {
-      const kid = s.kid;
       buttons.append(h('button', { class: 'btn leaf big pulse', type: 'button', onclick: () => {
         Speech.cancel();
         ov.remove();
@@ -2606,21 +2720,28 @@ const Lesson = {
       if (WORD_PAGE[word.w]) buttons.append(h('button', { class: 'btn grape', html: `${icon('palette', 26)}<span>Colour the ${word.w}</span>`, onclick: () => done('#/paint/' + WORD_PAGE[word.w]) }));
       buttons.append(h('button', { class: 'btn sun', html: `${icon('home', 26)}<span>Home</span>`, onclick: () => done('#/kid') }));
     }
-    const title = askSignup ? `${FreePlay.done()} words learned!` : 'Great job!';
-    if (askSignup) ov.setAttribute('aria-label', `${title} Start your 30-day free trial`);
+    const title = askSignup ? `🌟 Look what ${who} achieved!` : 'Great job!';
+    if (askSignup) ov.setAttribute('aria-label', title);
     const sparkles = h('div', { class: 'sparkles', 'aria-hidden': 'true' });
     for (let i = 0; i < 8; i++) sparkles.append(h('i'));
     const parts = [canvas, sparkles];
-    if (place) parts.push(previewProgress(place.n, place.total, 'done'));
+    if (place && !askSignup) parts.push(previewProgress(place.n, place.total, 'done'));
     parts.push(h('h1', { class: 'big-title' }, title));
-    if (askSignup) parts.push(h('p', { class: 'celebrate-lead' }, 'Start your 30-day free trial'));
-    parts.push(stampWrap, starRow);
-    if (sticker) {
+    if (askSignup) {
+      const checks = h('ul', { class: 'achieve-list' });
+      ['3 words completed', 'Letters practised', 'First achievement earned'].forEach((label) => {
+        checks.append(h('li', null, h('span', { class: 'tick', 'aria-hidden': 'true' }, '✓'), label));
+      });
+      parts.push(checks, h('p', { class: 'achieve-note' }, 'Keep their learning streak going tomorrow.'));
+    }
+    if (!askSignup) parts.push(stampWrap, starRow);
+    if (sticker && !askSignup) {
       parts.push(h('div', { class: 'sticker-reveal' },
         h('div', { class: 'sticker emoji', 'aria-hidden': 'true' }, sticker[0]),
         h('div', { style: { textAlign: 'left' } }, h('div', { style: { fontFamily: 'var(--f-display)', fontWeight: 800, fontSize: '20px' } }, 'New sticker!'), h('div', { style: { color: 'var(--ink-2)' } }, `A ${sticker[1]} for your book`))));
     }
     parts.push(buttons);
+    if (askSignup) parts.push(h('p', { class: 'achieve-fine' }, 'No credit card required'));
     ov.append(...parts);
     $('#overlay-root').append(ov);
     this.root && (this.root.style.visibility = 'hidden');
@@ -2630,9 +2751,13 @@ const Lesson = {
     const praise = ['Yay!', 'Super!', 'You did it!'];
     const line = place ? praise[Math.min(place.n, praise.length) - 1] : 'Great job, superstar!';
     Speech.speak(line, { rate: 1.05 });
-    $('.stamp100', stampWrap).classList.add('in');
-    setTimeout(() => Sound.stamp(), 120);
-    [...starRow.children].forEach((st, i) => setTimeout(() => { if (i < stars) Sound.tick(); st.style.opacity = '1'; st.firstChild.classList.add('pop'); }, 160 + i * 110));
+    if (!askSignup) {
+      const stamp = $('.stamp100', stampWrap);
+      if (stamp) stamp.classList.add('in');
+      setTimeout(() => Sound.stamp(), 120);
+      [...starRow.children].forEach((st, i) => setTimeout(() => { if (i < stars) Sound.tick(); st.style.opacity = '1'; st.firstChild.classList.add('pop'); }, 160 + i * 110));
+    }
+    if (askName) { const field = $('input', ov); if (field) setTimeout(() => field.focus(), 350); }
     const onHash = () => { ov.remove(); window.removeEventListener('hashchange', onHash); };
     window.addEventListener('hashchange', onHash);
   },
@@ -4259,10 +4384,21 @@ const Grown = {
       const user = Auth.user();
       const sub = Billing.row || (user && Billing.readCache(user.id));
       const line = billingStatusLine(sub);
+      const stripeOpen = sub && sub.stripe_subscription_id && (billingIsEntitled(sub) || sub.status === 'past_due' || sub.status === 'unpaid' || sub.status === 'paused');
+      const upgradeRow = user && !stripeOpen ? h('div', { class: 'g-row', style: { flexWrap: 'wrap' } },
+        h('button', { class: 'g-btn primary', type: 'button', onclick: async (e) => {
+          const btn = e.currentTarget; btn.disabled = true;
+          try { await Billing.openCheckout('year'); } catch (err) { toast(err.message); btn.disabled = false; }
+        } }, 'Yearly · $39'),
+        h('button', { class: 'g-btn', type: 'button', onclick: async (e) => {
+          const btn = e.currentTarget; btn.disabled = true;
+          try { await Billing.openCheckout('month'); } catch (err) { toast(err.message); btn.disabled = false; }
+        } }, 'Monthly · $6.99')) : null;
       accountCard = h('section', { class: 'g-card' },
         h('h2', null, 'Account'),
         h('p', { class: 'sub' }, user ? user.email : 'Not signed in'),
         line ? h('p', { class: 'g-note' }, line) : null,
+        upgradeRow,
         h('div', { class: 'g-row', style: { flexWrap: 'wrap' } },
           sub && sub.stripe_customer_id ? h('button', { class: 'g-btn', type: 'button', onclick: async (e) => {
             const btn = e.currentTarget; btn.disabled = true;
@@ -4656,6 +4792,7 @@ function billingStatusLine(row) {
   const money = String(row.currency || 'usd').toUpperCase() === 'CAD' ? 'CAD' : 'USD';
   const price = billingPriceLabel(row);
   if (billingIsLifetime(row)) return 'Lifetime. One payment, no monthly charge.';
+  if (row.status === 'trialing' && !row.stripe_subscription_id) return `Free trial${date ? ' until ' + date : ''}. No card on file.`;
   if (row.status === 'trialing') return `Free trial${date ? ' until ' + date : ''}. Then ${price.amount} ${money} ${price.each}.`;
   if (row.status === 'active' && row.cancel_at_period_end) return `Subscribed. Cancels${date ? ' on ' + date : ' at the end of this period'}.`;
   if (row.status === 'active') return `Subscribed${date ? '. Renews on ' + date : ''} at ${price.amount} ${money} ${price.each}.`;
@@ -4668,6 +4805,13 @@ function billingOfferTrial(row) {
   if (billingIsEntitled(row)) return false;
   if (!row) return true;
   return row.status !== 'past_due' && row.status !== 'unpaid' && row.status !== 'paused';
+}
+function billingTrialUsed(row) {
+  return !!(row && (row.trial_end || row.stripe_subscription_id));
+}
+function childName(kid) {
+  if (kid && kid.named && kid.name) return kid.name;
+  return '';
 }
 function jwtPayload(token) {
   try {
@@ -4744,7 +4888,7 @@ const Auth = {
       access_token: access,
       refresh_token: refresh,
       expires_at: Number(data.expires_at || (data.session && data.session.expires_at) || payload.exp || 0),
-      user: { id: user.id || payload.sub, email: user.email || payload.email || '' },
+      user: { id: user.id || payload.sub, email: user.email || payload.email || '', created_at: user.created_at || '' },
     };
     if (!session.user.id) return null;
     this.save(session);
@@ -4861,7 +5005,7 @@ const Billing = {
   },
   async fetchRow(session) {
     const run = async (s) => fetch(
-      `${CONFIG.supabaseUrl}/rest/v1/subscriptions?select=status,currency,current_period_end,trial_end,cancel_at_period_end,stripe_customer_id,stripe_subscription_id&user_id=eq.${encodeURIComponent(s.user.id)}`,
+      `${CONFIG.supabaseUrl}/rest/v1/subscriptions?select=status,price_id,currency,current_period_end,trial_end,cancel_at_period_end,stripe_customer_id,stripe_subscription_id&user_id=eq.${encodeURIComponent(s.user.id)}`,
       { headers: { apikey: CONFIG.supabaseKey, Authorization: 'Bearer ' + s.access_token, Accept: 'application/json' } },
     );
     let res;
@@ -4962,6 +5106,36 @@ const Billing = {
     if (!data.url || !/^https:\/\//.test(data.url)) throw new Error('Billing did not return a link.');
     location.assign(data.url);
   },
+  /* One 30-day trial per account. The database sets the date. */
+  async startTrial() {
+    const session = await Auth.ensure();
+    if (!session) throw new Error('Sign in first.');
+    let res;
+    try {
+      res = await fetch(CONFIG.supabaseUrl + '/rest/v1/rpc/kw_start_trial', {
+        method: 'POST', headers: Auth.userHeaders(session), body: '{}',
+      });
+    } catch (e) {
+      throw new Error('Can’t reach Kwords right now. Check the connection and try again.');
+    }
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) throw new Error('Sign in again.');
+    if (!res.ok) throw new Error(Auth.errText(data));
+    const row = {
+      status: data.status || 'none',
+      price_id: data.price_id || null,
+      currency: data.currency || null,
+      current_period_end: data.current_period_end || null,
+      trial_end: data.trial_end || null,
+      cancel_at_period_end: !!data.cancel_at_period_end,
+      stripe_customer_id: data.stripe_customer_id || null,
+      stripe_subscription_id: data.stripe_subscription_id || null,
+      granted: !!data.granted,
+    };
+    this.row = row;
+    this.writeCache(session.user.id, row);
+    return row;
+  },
 };
 
 /* ---- 15-screens.js ---- */
@@ -5007,7 +5181,7 @@ function trialPerkList() {
     ['sun', 'clock', 'Learn on demand', '5 fun minutes, any time, anywhere'],
     ['tomato', 'cost', 'Choose the letters', 'Focus on c, a, t, or any letters you pick'],
     ['leaf', 'ages', 'A progress dashboard', 'Words, letters, streak and time, for grown-ups'],
-    ['grape', 'cancel', 'Cancel anytime', '30 days free, card needed, no charge until the trial ends'],
+    ['grape', 'cancel', 'Cancel anytime', '30 days free, no card to start. Upgrade whenever you like'],
   ];
   const list = h('ul', { class: 'perk-list' });
   items.forEach(([tone, iconName, title, body]) => {
@@ -5245,16 +5419,24 @@ function startFreeLesson(kid) {
   const word = nextPreviewWord(kid) || WORDS[levelStart(previewLevel(kid))] || WORDS[0];
   Lesson.begin(kid, word);
 }
-/* First tap from the landing page. A blank name still starts Word #1.
-   Age 3 stays on the easier lesson. Ages 4, 5 and 6 trace each letter, then build.
-   Age 5 starts on 4-letter words. Age 6 starts on 5-letter words. */
-const FIRST_WORD_NAME = 'Buddy';
-function beginFirstWord(name, age) {
-  const typed = String(name || '').trim().slice(0, 24);
-  const years = kidAge(age);
-  if (typed) track('name_entered');
-  const kid = Kids.add({ name: typed || FIRST_WORD_NAME, age: years, avatar: AVATARS[0][0], level: levelForAge(years) });
+/* First tap from the landing page. The name comes after word 1.
+   Age 4 starts on CAT, the same word as the homepage, and traces each letter.
+   Ages 3, 5 and 6 are still chosen later in Grown-ups. */
+function beginFirstWord() {
+  const years = 4;
+  const kid = Kids.add({ name: '', age: years, avatar: AVATARS[0][0], level: levelForAge(years), named: false });
   startFreeLesson(kid);
+}
+function rememberChildName(kid, raw) {
+  const typed = String(raw || '').trim().slice(0, 24);
+  if (!kid) return typed;
+  if (typed) {
+    Kids.update(kid.id, { name: typed, named: true, nameAsked: true });
+    track('name_entered');
+  } else {
+    Kids.update(kid.id, { nameAsked: true });
+  }
+  return typed;
 }
 
 const Screens = {
@@ -5273,21 +5455,13 @@ const Screens = {
   },
   landing(root) {
     const scr = h('div', { class: 'screen kid learn-screen land' });
-    const name = h('input', {
-      class: 'input',
-      maxlength: 24,
-      placeholder: 'Child’s name (optional)',
-      'aria-label': 'Child’s name, optional',
-      autocomplete: 'off',
-      autocapitalize: 'words',
-      enterkeyhint: 'go',
-    });
-    let age = 4;
     let started = false;
     const play = () => {
       if (started) return;
       started = true;
-      beginFirstWord(name.value, age);
+      track('hero_play');
+      Sound.pop();
+      beginFirstWord();
     };
     const signIn = async () => {
       if (!(await parentGate())) return;
@@ -5295,46 +5469,78 @@ const Screens = {
       View.showAccount = true;
       go('#/');
     };
-    const ages = h('div', { class: 'land-ages', role: 'group', 'aria-label': 'Age' });
-    [[3, '3', '3 years'], [4, '4', '4 years'], [5, '5', '5 years'], [6, '6', '6 years']].forEach(([n, label, aria]) => {
-      const b = h('button', { type: 'button', class: 'choice', 'aria-pressed': String(n === age), 'aria-label': aria }, label);
-      b.onclick = () => {
-        age = n;
-        $$('button', ages).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-        Sound.tick();
-      };
-      ages.append(b);
-    });
-    const beats = h('div', { class: 'land-beats' });
-    ['Hear it', 'Spell it', 'Say it'].forEach((title, i) => beats.append(h('div', { class: 'land-beat' }, (i + 1) + '. ' + title)));
+    const cat = h('button', { class: 'emoji hero-cat', type: 'button', 'aria-label': 'Cat' }, '🐱');
+    const wordBox = h('div', { class: 'hero-word', html: StrokeFont.wordSVG('cat', { rules: true, stroke: 16 }) });
+    const paintLetter = (i) => {
+      $$('.lt', wordBox).forEach((g, k) => {
+        const col = i === -1 ? '#26315C' : (k === i ? '#E8434F' : '#C3CBE0');
+        const inner = g.lastElementChild;
+        if (!inner) return;
+        inner.setAttribute('stroke', col);
+        $$('circle', inner).forEach((c) => c.setAttribute('fill', col));
+      });
+    };
+    cat.onclick = () => {
+      cat.classList.remove('bounce');
+      void cat.offsetWidth;
+      cat.classList.add('bounce');
+      Sound.pop();
+      Speech.speak('cat');
+      track('hero_tap');
+    };
+    const bindLetters = () => {
+      $$('.lt', wordBox).forEach((g, i) => {
+        const ch = 'cat'[i];
+        const box = g.getBBox();
+        const hit = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        hit.setAttribute('x', String(box.x - 10));
+        hit.setAttribute('y', String(box.y - 12));
+        hit.setAttribute('width', String(box.width + 20));
+        hit.setAttribute('height', String(box.height + 24));
+        hit.setAttribute('fill', 'transparent');
+        g.insertBefore(hit, g.firstChild);
+        g.setAttribute('role', 'button');
+        g.tabIndex = 0;
+        g.setAttribute('aria-label', 'Letter ' + ch.toUpperCase());
+        const tap = () => {
+          g.classList.remove('hero-pop');
+          void g.getBoundingClientRect();
+          g.classList.add('hero-pop');
+          Sound.pop();
+          Speech.speak(letterSay(ch));
+          track('hero_tap');
+        };
+        g.addEventListener('click', tap);
+        g.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); }
+        });
+      });
+    };
+    const hear = h('button', { class: 'btn sea block hero-hear', type: 'button' }, 'Hear the word');
+    hear.onclick = () => {
+      track('hero_hear');
+      Speech.playSpell('cat', { onLetter: paintLetter });
+    };
     scr.append(h('div', { class: 'land-wrap' },
-      h('form', { class: 'land-hero', novalidate: true, onsubmit: (e) => { e.preventDefault(); play(); } },
-        h('div', { html: logoSVG(52) }),
-        h('h1', { class: 'kid-title' }, 'Your kid’s first words,', h('br'), 'one a day'),
-        h('p', { class: 'land-lead' },
-          'Ages\u00A03\u2060–\u20606 · Hear it, spell it, say it',
-          h('br'),
-          `Try ${FreePlay.LIMIT} words free, no signup`),
-        h('button', { class: 'btn sun big block land-cta', type: 'submit', id: 'try-word-1' }, 'Try Word #1 Free'),
-        h('div', { class: 'sheet-card land-quick' },
-          name,
-          h('span', { class: 'land-age-label' }, 'Age'),
-          ages),
-        h('p', { class: 'land-hint' }, 'Name’s optional. Change it any time in Grown-ups.')),
-      h('section', { class: 'land-more', id: 'how', 'aria-label': 'How it works' },
-        h('h2', { class: 'land-h2' }, 'How it works'),
-        beats,
-        h('p', { class: 'land-note' }, '5 minutes a day, ad-free, works right in your browser.'),
-        h('p', { class: 'land-note' }, `${FreePlay.LIMIT} words free. The name stays on this device.`),
-        h('div', { class: 'land-steps', id: 'pricing' },
-          h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Yearly · best value'), h('p', null, '$39 a year after a 30-day free trial.'))),
-          h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Monthly'), h('p', null, '$6.99 a month after a 30-day free trial.')))),
-        h('p', { class: 'land-note' }, 'Same numbers in CAD for Canada and USD everywhere else. A card is saved for the trial. Cancel any time before it ends.'),
+      h('div', { class: 'land-hero' },
+        h('div', { html: logoSVG(40) }),
+        h('h1', { class: 'kid-title' }, 'Help your child learn to read in just 5 minutes a day.'),
+        h('p', { class: 'hero-sub' }, 'Fun, interactive early reading activities for ages 3–6.'),
+        h('div', { class: 'hero-card', 'aria-label': 'The word cat' }, cat, wordBox),
+        hear,
+        h('button', { class: 'btn sun big block hero-play', type: 'button', id: 'try-word-1', onclick: play }, 'Let’s Play! →'),
+        h('p', { class: 'hero-free' }, 'Free to try · No signup · No credit card')),
+      h('section', { class: 'land-more', id: 'pricing', 'aria-label': 'After the free trial' },
+        h('h2', { class: 'land-h2' }, 'After 30 free days'),
+        h('div', { class: 'land-steps' },
+          h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Yearly · best value'), h('p', null, '$39 a year.'))),
+          h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Monthly'), h('p', null, '$6.99 a month.')))),
+        h('p', { class: 'land-note' }, 'Same numbers in CAD for Canada and USD everywhere else. No card to start. Upgrade any time.'),
         h('div', { class: 'land-foot' },
-          h('button', { type: 'button', onclick: play }, 'Try Word #1 Free'),
           h('button', { type: 'button', onclick: signIn }, 'Sign in'),
           h('span', null, 'getkwords.com')))));
     root.append(scr);
+    bindLetters();
   },
   tasteStart(root) { this.landing(root); },
   tasteResume(root) {
@@ -5344,7 +5550,7 @@ const Screens = {
     scr.append(h('div', { class: 'col' },
       h('div', { html: logoSVG(58), style: { marginTop: '8px' } }),
       h('div', { class: 'avatar emoji', style: { background: avatarColor(kid.avatar), margin: '0 auto' } }, kid.avatar),
-      h('h1', { class: 'kid-title' }, `Hi, ${kid.name}!`),
+      h('h1', { class: 'kid-title' }, childName(kid) ? `Hi, ${kid.name}!` : 'Hi!'),
       h('p', { class: 'center', style: { color: 'var(--ink-2)', fontWeight: '700', margin: '0' } }, 'Your word is waiting.'),
       h('button', { class: 'btn sun big pulse', type: 'button', onclick: () => startFreeLesson(kid) }, 'Let’s play'),
       h('button', { class: 'grown-link', type: 'button', html: `${icon('lock', 18)}<span>Grown-ups? Sign in</span>`, onclick: async () => {
@@ -5793,15 +5999,20 @@ const Screens = {
     const pitch = h('div', { class: 'trial-pitch' });
     const card = h('section', { class: 'g-card trial-card' });
     wrap.append(pitch, card);
-    const paintPitch = (withPerks) => {
+    const paintPitch = (kind) => {
       pitch.textContent = '';
-      if (finishedKid) {
+      if (kind === 'upgrade') {
         pitch.append(
-          h('div', { class: 'trial-mark', html: trialMarkSVG(), 'aria-hidden': 'true' }),
-          h('h1', { class: 'trial-hero' }, FreePlay.done() >= FreePlay.LIMIT ? `${FreePlay.done()} words learned!` : `${finishedKid.name} finished Level 1!`),
-          h('p', { class: 'trial-lead' }, FreePlay.done() >= FreePlay.LIMIT ? 'Start your 30-day free trial' : 'Create a free 30-day trial to keep going.'));
+          h('h1', { class: 'trial-hero' }, 'Keep the lessons going'),
+          h('p', { class: 'trial-lead' }, 'Yearly is $39. Monthly is $6.99.'));
+        return;
       }
-      if (withPerks) pitch.append(trialPerkList(), h('h2', { class: 'trial-hero', style: { fontSize: '26px' } }, 'Coming soon'), comingSoonList());
+      if (finishedKid) {
+        const who = childName(finishedKid) || 'your child';
+        pitch.append(
+          h('h1', { class: 'trial-hero' }, `Save ${who}’s progress`),
+          h('p', { class: 'trial-lead' }, '30 days free. No credit card.'));
+      }
     };
     const draw = () => {
       card.textContent = '';
@@ -5815,8 +6026,9 @@ const Screens = {
       };
       const paintFine = () => {
         const money = country === 'CA' ? 'CAD' : 'USD';
-        const line = planCopy[plan][alreadySubscribed ? 1 : 0];
-        fine.textContent = line.replace(/\$/g, '$') + ` Billed in ${money}. A card is required today.`;
+        const used = alreadySubscribed || billingTrialUsed(row);
+        const line = planCopy[plan][used ? 1 : 0];
+        fine.textContent = line + ` Billed in ${money}. A card is required.`;
       };
       paintFine();
       const plans = h('div', { class: 'plan-choice', role: 'group', 'aria-label': 'Plan' });
@@ -5827,7 +6039,7 @@ const Screens = {
           billingSetPlan(id);
           $$('button', plans).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
           paintFine();
-          if (typeof start !== 'undefined' && start) start.textContent = alreadySubscribed ? 'Subscribe again' : 'Start free trial';
+          if (typeof start !== 'undefined' && start) start.textContent = (alreadySubscribed || billingTrialUsed(row)) ? 'Subscribe' : 'Start free trial';
         };
         plans.append(b);
       });
@@ -5846,21 +6058,32 @@ const Screens = {
       const showErr = (text) => { err.hidden = !text; err.textContent = text || ''; };
 
       if (signedIn) {
-        const start = h('button', { class: 'g-btn primary', type: 'button' }, alreadySubscribed ? 'Subscribe again' : 'Start free trial');
+        const usedTrial = alreadySubscribed || billingTrialUsed(row);
+        const start = h('button', { class: 'g-btn primary', type: 'button' }, usedTrial ? 'Subscribe' : 'Start 30 days free');
         start.onclick = async () => {
           showErr('');
           start.disabled = true;
-          try { await Billing.openCheckout(plan); }
+          try {
+            if (!usedTrial) {
+              const started = await Billing.startTrial();
+              if (started && started.granted) track('trial_started_no_card');
+              if (billingIsEntitled(started)) { go('#/kid', true); return; }
+              showErr('The trial didn’t start. Try again.');
+              start.disabled = false;
+              return;
+            }
+            await Billing.openCheckout(plan);
+          }
           catch (e) { showErr(e.message); start.disabled = false; }
         };
-        paintPitch(true);
+        paintPitch(usedTrial ? 'upgrade' : 'signup');
         card.append(
-          h('h2', null, alreadySubscribed ? 'Subscribe' : 'Start the free trial'),
+          h('h2', null, usedTrial ? 'Subscribe' : 'Start 30 days free'),
           h('p', { class: 'sub' }, gate.user.email),
           billingStatusLine(row) ? h('p', { class: 'g-note' }, billingStatusLine(row)) : null,
-          h('div', { class: 'g-field' }, h('span', null, 'Plan'), plans),
-          h('div', { class: 'g-field' }, h('span', null, 'Billed in'), picker),
-          fine,
+          usedTrial ? h('div', { class: 'g-field' }, h('span', null, 'Plan'), plans) : null,
+          usedTrial ? h('div', { class: 'g-field' }, h('span', null, 'Billed in'), picker) : null,
+          usedTrial ? fine : h('p', { class: 'g-note', style: { textAlign: 'center' } }, 'No credit card required'),
           start,
           err,
           h('div', { class: 'g-row', style: { marginTop: '8px' } },
@@ -5877,24 +6100,22 @@ const Screens = {
         return;
       }
 
-      const title = mode === 'magic' ? 'Email a sign-in link' : (mode === 'signin' ? 'Sign in' : 'Create an account');
-      paintPitch(mode === 'signup');
+      const title = mode === 'magic' ? 'Email a sign-in link' : (mode === 'signin' ? 'Sign in' : 'Save progress');
+      paintPitch(mode === 'signup' ? 'signup' : '');
       if (mode === 'signup') track('signup_view');
       const email = h('input', { class: 'g-input', type: 'email', autocomplete: 'email', required: true, maxlength: 200, placeholder: 'you@example.com', 'aria-label': 'Email' });
       const password = mode === 'magic' ? null : h('input', {
         class: 'g-input', type: 'password', autocomplete: mode === 'signin' ? 'current-password' : 'new-password',
         required: true, minlength: 6, maxlength: 72, 'aria-label': 'Password', placeholder: 'At least 6 characters',
       });
-      const submit = h('button', { class: 'g-btn primary', type: 'submit' }, mode === 'magic' ? 'Send link' : (mode === 'signin' ? 'Sign in' : 'Create account'));
+      const submit = h('button', { class: 'g-btn primary', type: 'submit' }, mode === 'magic' ? 'Send link' : (mode === 'signin' ? 'Sign in' : 'Start 30 days free'));
       const form = h('form', { novalidate: true },
         h('h2', null, title),
-        h('p', { class: 'sub' }, 'For a parent. Lessons stay on this device.'),
-        mode === 'signup' ? h('div', { class: 'g-field' }, h('span', null, 'Plan'), plans) : null,
-        h('div', { class: 'g-field' }, h('span', null, 'Billed in'), picker),
-        fine,
+        h('p', { class: 'sub' }, mode === 'signup' ? 'Email and a password. No credit card.' : 'For a parent. Lessons stay on this device.'),
         h('label', { class: 'g-field' }, h('span', null, 'Email'), email),
         password ? h('label', { class: 'g-field' }, h('span', null, 'Password'), password) : null,
         submit,
+        mode === 'signup' ? h('p', { class: 'g-note', style: { textAlign: 'center' } }, 'No credit card required') : null,
         err);
       form.onsubmit = async (e) => {
         e.preventDefault();
@@ -5925,6 +6146,9 @@ const Screens = {
               return;
             }
           }
+          const started = await Billing.startTrial();
+          if (started && started.granted) track('trial_started_no_card');
+          if (billingIsEntitled(started)) { go(Kids.all().length ? '#/kid' : '#/', true); return; }
           go('#/', true);
         } catch (ex) {
           err.className = 'banner';
@@ -6038,6 +6262,14 @@ async function render() {
       try { gate = await Billing.gateState(); }
       catch (e) { gate = { phase: 'offline', entitled: false, user: knownUser, row: null, notice: 'Kwords couldn’t check the subscription. Check the connection and try again.' }; }
       if (gen !== renderGen) return;
+      if (gate.user && !gate.entitled && gate.phase !== 'offline' && gate.phase !== 'confirming' && !billingTrialUsed(gate.row)) {
+        try {
+          const started = await Billing.startTrial();
+          if (started && started.granted) track('trial_started_no_card');
+          if (billingIsEntitled(started)) gate = { phase: 'entitled', entitled: true, user: gate.user, row: started, notice: gate.notice };
+          else if (started) gate.row = started;
+        } catch (e) { /* the account screen can try again */ }
+      }
       app.textContent = '';
       const flag = new URLSearchParams(location.search).get('checkout');
       if (gate.entitled) {
@@ -6118,7 +6350,9 @@ async function render() {
 
 function boot() {
   Store.load();
+  captureTraffic();
   track('visit');
+  noteReturnVisit();
   Auth.captureUrl();
   document.title = CONFIG.appName;
   const unlock = () => { Sound.unlock(); Speech.unlock(); };
