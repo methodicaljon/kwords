@@ -337,6 +337,38 @@ test('new checkout rejects lifetime before calling Stripe', () => {
   assert.match(html, /\$6\.99/);
 });
 
+test('weekly mastered count uses the first mastery in the Monday week', () => {
+  const count = clientFn('wordsMasteredThisWeek');
+  const line = clientFn('weekMasteredLine');
+  assert.equal(count([], '2026-12-16'), 0);
+  assert.equal(line(0), '0 words mastered this week');
+  assert.equal(line(1), '1 word mastered this week');
+  assert.equal(line(3), '3 words mastered this week');
+  assert.equal(count([
+    { word: 'cat', mastered: true, session_date: '2026-12-16' },
+    { word: 'dog', mastered: true, session_date: '2026-12-16' },
+    { word: 'sun', mastered: true, session_date: '2026-12-16' },
+  ], '2026-12-16'), 3);
+  assert.equal(count([
+    { word: 'cat', mastered: true, session_date: '2026-12-16' },
+    { word: 'dog', mastered: true, session_date: '2026-12-14' },
+    { word: 'sun', mastered: true, session_date: '2026-12-20' },
+    { word: 'pig', mastered: true, session_date: '2026-12-13' },
+    { word: 'cat', mastered: true, session_date: '2026-12-10' },
+    { word: 'hat', mastered: false, session_date: '2026-12-16' },
+    { word: 'bus', mastered: true, session_date: '2026-12-18' },
+    { word: 'bus', mastered: true, session_date: '2026-12-01' },
+  ], '2026-12-16'), 2);
+  assert.equal(count([{ word: 'cat', mastered: true, session_date: '2026-12-13' }], '2026-12-13'), 1);
+  assert.equal(count([{ word: 'cat', mastered: true, session_date: '2026-12-13' }], '2026-12-14'), 0);
+  assert.equal(count([{ word: 'cat', mastered: true, session_date: '2026-12-14' }], '2026-12-14'), 1);
+  assert.match(html, /case 'review'/);
+  assert.match(html, /id: 'play-again'/);
+  assert.match(html, /id: 'week-mastered'/);
+  assert.match(html, /What should we add next\?/);
+  assert.match(html, /Let’s Play!/);
+});
+
 test('the committed app has the public project config and no Stripe secrets', () => {
   assert.match(html, /supabaseUrl:\s*"https:\/\/xfhfsldiewnumxbtypgl\.supabase\.co"/);
   assert.match(html, /supabaseKey:\s*"sb_publishable_/);
