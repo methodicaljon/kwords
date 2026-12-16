@@ -158,7 +158,20 @@ img,svg{display:block}
   color:var(--ink);text-decoration:none;transition:transform .07s, box-shadow .07s;padding:12px}
 .tile:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
 .tile .emoji{font-size:52px}
-.tile.grape{background:var(--grape)} .tile.bubble{background:var(--bubble)}
+.tile.grape{background:var(--grape)} .tile.bubble{background:var(--bubble)} .tile.sea{background:var(--sea)}
+/* Play again: big word keys, only words this child has finished. */
+.sound-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.sound-key{min-height:132px;border:3px solid var(--ink);border-radius:26px;background:#fff;box-shadow:var(--lift);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 8px;
+  font-family:var(--f-display);font-weight:800;font-size:22px;color:var(--ink);touch-action:manipulation}
+.sound-key .emoji{font-size:52px;line-height:1}
+.sound-key.on{background:var(--sun)}
+.sound-key:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.sound-empty{margin:8px 0 0;text-align:center;font-family:var(--f-display);font-weight:800;font-size:22px;line-height:1.3;color:var(--ink-2)}
+.week-mini-line{margin:0 0 12px;font-family:var(--f-display);font-weight:800;font-size:22px;line-height:1.25;color:var(--g-ink)}
+.week-mini .g-field{margin-bottom:0}
+.week-mini .seg{width:100%}
+.week-mini .seg button{flex:1 1 0;min-width:0;min-height:48px;padding:8px 4px}
 .week{display:flex;justify-content:space-between;gap:6px;background:rgba(255,255,255,.55);border-radius:22px;padding:12px 14px}
 .week .day{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700;font-size:15px;color:var(--ink-2);flex:1}
 .week .dot{width:38px;height:38px;border-radius:50%;border:3px dashed var(--ink-3);display:grid;place-items:center;font-size:20px;background:transparent}
@@ -1428,6 +1441,35 @@ const Plan = {
   },
 };
 
+/* Words whose first mastered lesson falls in the current Monday–Sunday week. */
+function wordsMasteredThisWeek(sessions, today) {
+  const parts = typeof today === 'string' ? today.split('-') : [];
+  const y = Number(parts[0]), m = Number(parts[1]), day = Number(parts[2]);
+  const now = (parts.length === 3 && y > 0 && m > 0 && day > 0) ? new Date(y, m - 1, day) : new Date();
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const start = iso(monday);
+  const end = iso(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6));
+  const first = new Map();
+  const list = Array.isArray(sessions) ? sessions : [];
+  for (const s of list) {
+    if (!s || !s.mastered || typeof s.word !== 'string' || !s.word) continue;
+    const when = typeof s.session_date === 'string' ? s.session_date.slice(0, 10) : '';
+    const bits = when.split('-');
+    if (bits.length !== 3 || bits[0].length !== 4) continue;
+    const prev = first.get(s.word);
+    if (!prev || when < prev) first.set(s.word, when);
+  }
+  let n = 0;
+  for (const d of first.values()) if (d >= start && d <= end) n += 1;
+  return n;
+}
+function weekMasteredLine(n) {
+  const count = n | 0;
+  return (count === 1 ? '1 word' : count + ' words') + ' mastered this week';
+}
+
 /* ---------- numbers for the grown-up dashboard ---------- */
 const Stats = {
   sessions(kid) { return (Store.d.progress[kid.id] || { sessions: [] }).sessions; },
@@ -1436,6 +1478,9 @@ const Stats = {
     const seen = new Map();
     for (const s of this.sessions(kid)) if (s.mastered && !seen.has(s.word)) seen.set(s.word, s.session_date);
     return [...seen.entries()].map(([w, d]) => ({ w, d }));
+  },
+  masteredThisWeek(kid, today) {
+    return wordsMasteredThisWeek(this.sessions(kid), today || localDate());
   },
   forKid(kid) {
     const ss = this.sessions(kid);
@@ -4178,6 +4223,7 @@ const Grown = {
       if (!kids.length) { body.append(h('div', { class: 'g-card' }, h('h2', null, 'No children yet'), h('p', { class: 'sub' }, 'Add a child in Settings to start.'))); return; }
       this.kidSwitch(body, draw);
       const kid = Kids.get(this.kidId);
+      body.append(this.weekMini(kid, draw));
       const st = Stats.forKid(kid);
       body.append(h('div', { class: 'kpis' },
         this.kpi('Words learned', String(st.words), `Now on ${LEVELS.find((l) => l.id === st.level).name.toLowerCase()}`),
@@ -4195,6 +4241,21 @@ const Grown = {
   },
   kpi(label, value, sub) {
     return h('div', { class: 'kpi' }, h('div', { class: 'k-label' }, label), h('div', { class: 'k-value' }, value), h('div', { class: 'k-sub' }, sub));
+  },
+  /* A short line plus the existing ages. Does not replace the progress cards. */
+  weekMini(kid, redraw) {
+    const line = weekMasteredLine(Stats.masteredThisWeek(kid));
+    const ages = [['3', 'Ages 3'], ['4', 'Ages 4'], ['5', 'Ages 5'], ['6', 'Ages 6']];
+    const seg = this.seg(ages, String(kidAge(kid.age)), (v) => {
+      const age = kidAge(v);
+      if (age === kidAge(kid.age)) return;
+      Kids.update(kid.id, { age, level: levelForAge(age) });
+      redraw();
+    });
+    seg.setAttribute('aria-label', 'Age level');
+    return h('section', { class: 'g-card week-mini', 'aria-label': 'This week' },
+      h('p', { class: 'week-mini-line', id: 'week-mastered' }, line),
+      h('div', { class: 'g-field' }, h('span', null, 'Age level'), seg));
   },
   renderCompare(card, chartCard, kid, st) {
     const age = kid.age;
@@ -5667,6 +5728,7 @@ const Screens = {
       streakBadgeEl(),
       h('p', { class: 'center', style: { color: 'var(--ink-2)', fontWeight: '700', margin: '0' } }, 'Your word is waiting.'),
       h('button', { class: 'btn sun big pulse', type: 'button', onclick: () => startFreeLesson(kid) }, 'Let’s play'),
+      Stats.learnedWords(kid).length ? h('button', { class: 'btn sea block', type: 'button', id: 'play-again', onclick: () => go('#/review') }, 'Play again') : null,
       h('button', { class: 'grown-link', type: 'button', html: `${icon('lock', 18)}<span>Grown-ups? Sign in</span>`, onclick: async () => {
         if (!(await parentGate())) return;
         View.accountMode = 'signin';
@@ -5784,7 +5846,9 @@ const Screens = {
       }
     }
     card.append(actions);
+    const learned = Stats.learnedWords(kid);
     const tiles = h('div', { class: 'tiles' },
+      learned.length ? h('button', { class: 'tile sea', type: 'button', id: 'play-again', onclick: () => go('#/review') }, h('span', { class: 'emoji', 'aria-hidden': 'true' }, '🔊'), 'Play again') : null,
       h('button', { class: 'tile sun', type: 'button', onclick: () => go('#/letters') }, h('span', { class: 'emoji', 'aria-hidden': 'true' }, '🔤'), 'Letters'),
       h('button', { class: 'tile leaf', type: 'button', onclick: () => go('#/learn') }, h('span', { class: 'emoji', 'aria-hidden': 'true' }, '📊'), 'My learning'),
       h('a', { class: 'tile grape', href: '#/colour' }, h('span', { class: 'emoji', 'aria-hidden': 'true' }, '🖍️'), 'Colouring'),
@@ -5794,6 +5858,46 @@ const Screens = {
       h('span', { class: 'dot', html: d.done ? icon('star', 20) : '' }), d.label)));
     col.append(streakBadgeEl(), card, tiles, h('div', { class: 'week-label' }, 'This week'), week);
     scr.append(this.kidTop(kid), col);
+    root.append(scr);
+  },
+  /* Hear a word this child has already finished. Same recorded voice as the lessons. */
+  review(root) {
+    const kid = Kids.active() || Kids.all()[0];
+    if (!kid) { go('#/', true); return; }
+    const learned = Stats.learnedWords(kid);
+    const scr = h('div', { class: 'screen kid' });
+    const grid = h('div', { class: 'sound-grid', role: 'group', 'aria-label': 'Play again' });
+    let playGen = 0;
+    learned.forEach((item) => {
+      const word = WORD_INDEX[item.w];
+      const btn = h('button', {
+        type: 'button',
+        class: 'sound-key',
+        'aria-label': 'Hear ' + item.w,
+      }, h('span', { class: 'emoji', 'aria-hidden': 'true' }, word ? word.e : '⭐'), item.w);
+      btn.onclick = () => {
+        const mine = ++playGen;
+        $$('.sound-key', grid).forEach((el) => { el.classList.remove('on'); el.setAttribute('aria-pressed', 'false'); });
+        btn.classList.add('on');
+        btn.setAttribute('aria-pressed', 'true');
+        Sound.pop();
+        const said = Speech.speak(item.w);
+        const clear = () => {
+          if (mine !== playGen || !btn.isConnected) return;
+          btn.classList.remove('on');
+          btn.setAttribute('aria-pressed', 'false');
+        };
+        Promise.resolve(said).then(clear, clear);
+      };
+      grid.append(btn);
+    });
+    scr.append(
+      h('div', { class: 'kid-top' },
+        h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': 'Back', html: icon('back', 26), onclick: () => go(Kids.active() ? '#/kid' : '#/') }),
+        h('h1', { class: 'kid-title', style: { flex: 1, margin: 0, fontSize: '28px' } }, 'Play again')),
+      h('div', { class: 'col' },
+        learned.length ? h('p', { class: 'center', style: { fontFamily: 'var(--f-display)', fontWeight: '800', margin: '0' } }, 'Tap a word') : null,
+        learned.length ? grid : h('p', { class: 'sound-empty' }, 'Learn a word first. Then you can hear it here.')));
     root.append(scr);
   },
   letterWaterfall(root) {
@@ -6388,6 +6492,10 @@ async function render() {
       const flag = new URLSearchParams(location.search).get('checkout');
       if (gate.entitled) {
         View.showAccount = false;
+      } else if (route === 'review') {
+        // Learned words only. Does not replace the free preview or the trial screen.
+        Screens.review(app);
+        return;
       } else if (View.showAccount || gate.phase === 'confirming' || flag || (tasteDone() && gate.user)) {
         // A signed-in parent who has finished the free lesson stays on the trial screen.
         // Clearing the flag lets a sign-in before the lesson return to play.
@@ -6435,6 +6543,7 @@ async function render() {
   switch (route) {
     case '': Screens.picker(app); break;
     case 'kid': Screens.kidHome(app); break;
+    case 'review': Screens.review(app); break;
     case 'waterfall': Screens.letterWaterfall(app); break;
     case 'lesson': Lesson.render(app); View.cleanup = () => { Lesson.cleanupStep(); Speech.cancel(); }; break;
     case 'colour': parts[1] ? Colouring.renderBook(app, parts[1]) : Colouring.renderShelf(app); break;
