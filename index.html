@@ -1541,17 +1541,27 @@ const Stats = {
    A child's name is never spoken and never sent to the fallback voice. */
 const Speech = (() => {
   const AUDIO_V = '16';
+  /* 50ms of silence. iOS will not unlock HTML audio from a clip that is still downloading. */
+  const SILENT_WAV = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
   const synth = window.speechSynthesis || null;
   const audio = new Audio();
   const unlocker = new Audio();
   audio.preload = 'auto';
   unlocker.preload = 'auto';
+  audio.setAttribute('playsinline', '');
+  audio.setAttribute('webkit-playsinline', '');
+  unlocker.setAttribute('playsinline', '');
+  unlocker.setAttribute('webkit-playsinline', '');
+  audio.playsInline = true;
+  unlocker.playsInline = true;
   let map = null;
   let spellTimes = {};
   let queue = [];
   let draining = false;
   let gen = 0;
   let clipToken = 0;
+  let primeSeq = 0;
+  let holdUntil = 0;
   const misses = [];
   const clipUrl = (file) => 'audio/' + file + '?v=' + AUDIO_V;
   const ready = Promise.all([
@@ -1620,6 +1630,7 @@ const Speech = (() => {
       let finished = false;
       let raf = 0;
       const token = ++clipToken;
+      el._kwPrime = 0;
       /* Drop the previous ended handler before changing src. Otherwise the
          event from the clip that just finished resolves the new one immediately
          and the old file plays again. */
@@ -1668,7 +1679,11 @@ const Speech = (() => {
           try { el.playbackRate = playback(opts); } catch (e) { /* ignore */ }
         }).catch((err) => {
           if (myGen !== gen || token !== clipToken) { finish(); return; }
-          if (!opts.quiet) console.warn('[kwords] voice clip failed:', line, err && err.message);
+          /* Autoplay blocks are expected until a tap unlocks sound. The next
+             gesture unlocks and the child can hear the line again. */
+          if (!(err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) && !opts.quiet) {
+            console.warn('[kwords] voice clip failed:', line, err && err.message);
+          }
           finish();
         });
       } else arm();
@@ -1679,6 +1694,9 @@ const Speech = (() => {
     draining = true;
     try {
       await ready;
+      const wait = holdUntil - performance.now();
+      if (wait > 0) await sleep(wait);
+      holdUntil = 0;
       while (queue.length) {
         const item = queue.shift();
         if (item.gen !== gen) { item.resolve(); continue; }
@@ -1693,6 +1711,7 @@ const Speech = (() => {
   function speak(text, opts = {}) {
     const line = unnamed(text);
     if (!line) return Promise.resolve();
+    unlock();
     if (opts.interrupt !== false) cancel();
     const myGen = gen;
     return new Promise((resolve) => {
@@ -1700,18 +1719,37 @@ const Speech = (() => {
       drain();
     });
   }
-  /* First tap unlocks audio on iOS. A second, silent element so it does not cut off a clip. */
+  function prime(el, vol) {
+    try {
+      const mine = ++primeSeq;
+      el._kwPrime = mine;
+      el.volume = vol;
+      if (el.src !== SILENT_WAV) el.src = SILENT_WAV;
+      const started = el.play();
+      if (started && started.then) {
+        started.then(() => {
+          if (el._kwPrime !== mine) return;
+          try { el.pause(); el.currentTime = 0; } catch (e) { /* ignore */ }
+        }).catch(() => {});
+      }
+    } catch (e) { /* ignore */ }
+  }
+  /* Unlock during the tap itself. iOS drops play() that waits for the manifest. */
   function unlock() {
-    if (unlock.done) return;
-    unlock.done = true;
-    ready.then(() => {
-      const file = map && (map['Yes!'] || map.cat);
-      if (!file) return;
-      unlocker.volume = 0.001;
-      unlocker.src = clipUrl(file);
-      const started = unlocker.play();
-      if (started && started.then) started.then(() => { unlocker.pause(); unlocker.currentTime = 0; }).catch(() => {});
-    });
+    prime(unlocker, 0.001);
+    /* Prime the clip element too. A second silent player does not unlock it on iOS. */
+    if (audio.paused || audio._kwPrime) prime(audio, 0.001);
+    if (synth) {
+      try { if (synth.paused) synth.resume(); } catch (e) { /* ignore */ }
+    }
+  }
+  function resume() {
+    if (synth) {
+      try { if (synth.paused) synth.resume(); } catch (e) { /* ignore */ }
+    }
+  }
+  function warm(ms) {
+    holdUntil = Math.max(holdUntil, performance.now() + (ms || 340));
   }
   /* One recording: "C, A, T, cat". Highlight each letter from the saved times. */
   function spellPhrase(word) {
@@ -1740,7 +1778,7 @@ const Speech = (() => {
       },
     }).then(() => { if (onLetter) onLetter(-1); });
   }
-  return { speak, playSpell, cancel, unlock, misses: () => misses.slice() };
+  return { speak, playSpell, cancel, unlock, resume, warm, misses: () => misses.slice() };
 })();
 
 /* ---- 05-sound.js ---- */
@@ -1765,8 +1803,27 @@ const Sound = (() => {
         data[i] = (b0 + b1 + b2 + w * 0.1848) * 0.18;
       }
     }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
     return ctx;
+  }
+  function pingSilent() {
+    if (!ctx) return;
+    try {
+      const buf = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch (e) { /* ignore */ }
+  }
+  function unlock() {
+    const c = ensure();
+    if (c) pingSilent();
+    return c;
+  }
+  function resume() {
+    if (!ctx) return;
+    if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
   }
   function setVolume(v) { if (master) master.gain.value = v; }
   function env(g, t, peak, attack, hold, release) {
@@ -1798,6 +1855,12 @@ const Sound = (() => {
     tone(1046.5, t, 0.35, { gain: 0.22 });
     tone(1568, t + 0.09, 0.5, { gain: 0.18 });
     tone(2093, t + 0.18, 0.6, { gain: 0.08, type: 'triangle' });
+  }
+  /* First-play warm-up: two quiet notes, then the usual letter or word. */
+  function chime() {
+    const t = now(); if (!ctx) return;
+    tone(659.25, t, 0.28, { gain: 0.11 });
+    tone(987.77, t + 0.12, 0.4, { gain: 0.08 });
   }
   function boing() {
     const t = now(); if (!ctx) return;
@@ -1856,7 +1919,7 @@ const Sound = (() => {
     }
     return 2.8;
   }
-  return { unlock: ensure, setVolume, ding, boing, pop, tick, stamp, cheer };
+  return { unlock, resume, setVolume, ding, chime, boing, pop, tick, stamp, cheer };
 })();
 
 /* ---- 06-strokefont.js ---- */
@@ -6578,13 +6641,33 @@ function boot() {
   noteReturnVisit();
   Auth.captureUrl();
   document.title = CONFIG.appName;
-  const unlock = () => { Sound.unlock(); Speech.unlock(); };
-  window.addEventListener('pointerdown', unlock, { once: true, capture: true });
-  window.addEventListener('keydown', unlock, { once: true, capture: true });
+  let audioWarmed = false;
+  const unlock = () => {
+    Sound.unlock();
+    Speech.unlock();
+    if (!audioWarmed) {
+      audioWarmed = true;
+      Sound.chime();
+      Speech.warm(340);
+    }
+  };
+  const resumeAudio = () => {
+    if (document.hidden) return;
+    Sound.resume();
+    Speech.resume();
+  };
+  window.addEventListener('pointerdown', unlock, { capture: true });
+  window.addEventListener('touchstart', unlock, { capture: true, passive: true });
+  window.addEventListener('keydown', unlock, { capture: true });
   const onNav = () => { if (!applyingHistory) render(); };
   window.addEventListener('hashchange', onNav);
   window.addEventListener('popstate', onNav);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) Speech.cancel(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) Speech.cancel();
+    else resumeAudio();
+  });
+  window.addEventListener('pageshow', resumeAudio);
+  window.addEventListener('focus', resumeAudio);
   render();
   if (Cloud.enabled()) { // ideas saved before feedback was switched on
     const queued = new Set(Store.d.outbox.filter((x) => x.t === 'feedback').map((x) => x.id));

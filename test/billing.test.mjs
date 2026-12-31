@@ -369,6 +369,18 @@ test('weekly mastered count uses the first mastery in the Monday week', () => {
   assert.match(html, /Let’s Play!/);
 });
 
+test('mobile audio unlocks on the first tap and resumes after the tab is shown', () => {
+  assert.match(html, /data:audio\/wav;base64,/);
+  assert.match(html, /playsinline/);
+  assert.match(html, /function chime\(/);
+  assert.match(html, /Speech\.warm\(/);
+  assert.match(html, /Sound\.resume\(\)/);
+  assert.match(html, /Speech\.resume\(\)/);
+  assert.doesNotMatch(html, /addEventListener\('pointerdown', unlock, \{ once: true/);
+  assert.match(html, /visibilitychange/);
+  assert.match(html, /pageshow/);
+});
+
 test('the committed app has the public project config and no Stripe secrets', () => {
   assert.match(html, /supabaseUrl:\s*"https:\/\/xfhfsldiewnumxbtypgl\.supabase\.co"/);
   assert.match(html, /supabaseKey:\s*"sb_publishable_/);
