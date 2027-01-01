@@ -37,6 +37,10 @@ window.KWORDS_CONFIG = window.KWORDS_CONFIG || {
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Grandstander:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FFC43D'/%3E%3Cpath d='M20 12v40M44 26L22 40l24 14' fill='none' stroke='%2326315C' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kwords">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
   color-scheme: light;
@@ -795,6 +799,27 @@ h1.kid-title.fall-prompt{margin:0;font-size:clamp(24px,6.6vw,38px);line-height:1
   .preview-track{width:56px}
 }
 
+/* Weekly recap: a short celebration that is easy to dismiss. */
+.weekly-recap .recap-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(100%,340px)}
+.weekly-recap .recap-kpi{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:10px 12px;box-shadow:var(--lift-sm);text-align:center}
+.weekly-recap .recap-kpi b{display:block;font-family:var(--f-display);font-weight:800;font-size:28px;line-height:1.05;color:var(--ink)}
+.weekly-recap .recap-kpi span{display:block;margin-top:4px;font-weight:800;font-size:14px;color:var(--ink-2)}
+.weekly-recap .recap-words{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:340px}
+.weekly-recap .recap-word{background:#fff;border:3px solid var(--ink);border-radius:999px;padding:4px 12px;font-family:var(--f-display);font-weight:800;font-size:16px}
+.weekly-recap .recap-lead{margin:0;font-family:var(--f-display);font-weight:800;font-size:clamp(18px,5vw,22px);line-height:1.25;color:#2E3A66;max-width:340px}
+.week-mini .g-btn.recap-open{margin:0 0 12px;width:100%;justify-content:center;min-height:44px}
+
+/* Gentle Home Screen prompt. Sits in the page flow so it never covers the hero or trial CTA. */
+.a2hs-card{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:12px 14px;box-shadow:var(--lift-sm);display:flex;flex-direction:column;gap:8px;text-align:left}
+.a2hs-card h2{margin:0;font-family:var(--f-display);font-weight:800;font-size:18px;line-height:1.2;color:var(--ink)}
+.a2hs-card p{margin:0;font-weight:700;font-size:15px;line-height:1.35;color:var(--ink-2)}
+.a2hs-actions{display:flex;gap:8px;flex-wrap:wrap}
+.a2hs-actions .btn{flex:1 1 120px}
+.grown .a2hs-card{border:1px solid var(--g-line);box-shadow:none;border-radius:16px;background:var(--g-card)}
+.grown .a2hs-card h2{font-size:20px;color:var(--g-ink)}
+.grown .a2hs-card p{color:var(--g-ink-2);font-weight:600}
+.grown .a2hs-actions .g-btn{flex:1 1 120px;justify-content:center;min-height:44px}
+
 </style>
 </head>
 <body>
@@ -992,6 +1017,7 @@ const TRACK_EVENTS = {
   word_1_done: 1, word_2_done: 1, word_3_done: 1,
   hero_tap: 1, hero_hear: 1, hero_play: 1,
   trial_started_no_card: 1, return_visit: 1, parent_feedback: 1,
+  weekly_recap_shown: 1, a2hs_prompt_shown: 1, a2hs_prompt_dismissed: 1, a2hs_installed: 1,
 };
 const INTERNAL_KEY = 'kwords.internal';
 function internalEmail(email) {
@@ -1468,6 +1494,66 @@ function wordsMasteredThisWeek(sessions, today) {
 function weekMasteredLine(n) {
   const count = n | 0;
   return (count === 1 ? '1 word' : count + ' words') + ' mastered this week';
+}
+/* Monday–Sunday window used by the grown-up week line and the weekly recap. */
+function weekRange(today) {
+  const parts = typeof today === 'string' ? today.split('-') : [];
+  const y = Number(parts[0]), m = Number(parts[1]), day = Number(parts[2]);
+  const now = (parts.length === 3 && y > 0 && m > 0 && day > 0) ? new Date(y, m - 1, day) : new Date();
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  return {
+    start: iso(monday),
+    end: iso(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)),
+  };
+}
+function sessionDay(session) {
+  return session && typeof session.session_date === 'string' ? session.session_date.slice(0, 10) : '';
+}
+function inWeek(when, range) {
+  return !!(when && range && when >= range.start && when <= range.end);
+}
+/* Unique words with any finished lesson this week, practice included. */
+function wordsPracticedThisWeek(sessions, today) {
+  return weekWordList(sessions, today).length;
+}
+function daysPracticedThisWeek(sessions, today) {
+  const range = weekRange(today);
+  const days = new Set();
+  const list = Array.isArray(sessions) ? sessions : [];
+  for (const s of list) {
+    const when = sessionDay(s);
+    if (inWeek(when, range)) days.add(when);
+  }
+  return days.size;
+}
+function weekWordList(sessions, today) {
+  const range = weekRange(today);
+  const seen = [];
+  const have = new Set();
+  const list = Array.isArray(sessions) ? sessions : [];
+  for (const s of list) {
+    if (!s || typeof s.word !== 'string' || !s.word) continue;
+    const when = sessionDay(s);
+    if (!inWeek(when, range) || have.has(s.word)) continue;
+    have.add(s.word);
+    seen.push(s.word);
+  }
+  return seen;
+}
+/* A family is returning once any child has a lesson on an earlier calendar day. */
+function familyHasPriorDay(today) {
+  const day = today || localDate();
+  const kids = (typeof Kids !== 'undefined' && Kids && typeof Kids.all === 'function') ? Kids.all() : [];
+  for (const kid of kids) {
+    const sessions = (typeof Stats !== 'undefined' && Stats) ? Stats.sessions(kid) : [];
+    for (const s of sessions) {
+      const when = sessionDay(s);
+      if (when && when < day) return true;
+    }
+  }
+  return false;
 }
 
 /* ---------- numbers for the grown-up dashboard ---------- */
@@ -2846,9 +2932,16 @@ const Lesson = {
     for (let i = 0; i < 3; i++) starRow.append(h('div', { html: STAR_SVG(i < stars), style: { opacity: '0' } }));
     const stampWrap = h('div', { class: 'stamp-wrap', html: STAMP_100 });
     const buttons = h('div', { class: 'row' });
-    const done = (hash) => { Speech.cancel(); ov.remove(); this.s = null; go(hash); };
     const freeWord = !s.practice && isFreePreviewWord(kid, word);
     const askSignup = freeWord && FreePlay.blocked();
+    const done = (hash) => {
+      Speech.cancel();
+      ov.remove();
+      this.s = null;
+      const next = () => go(hash);
+      if (!askSignup && maybeShowWeeklyRecap(kid, next)) return;
+      next();
+    };
     const place = freeWord ? freePreviewPlace(word, kid) : null;
     const askName = !!(freeWord && place && place.n === 1 && !kid.nameAsked);
     const who = childName(kid) || 'your child';
@@ -2884,7 +2977,9 @@ const Lesson = {
         Speech.cancel();
         ov.remove();
         this.s = null;
-        startFreeLesson(kid);
+        const next = () => startFreeLesson(kid);
+        if (maybeShowWeeklyRecap(kid, next)) return;
+        next();
       } }, 'Next word!'));
     } else {
       if (WORD_PAGE[word.w]) buttons.append(h('button', { class: 'btn grape', html: `${icon('palette', 26)}<span>Colour the ${word.w}</span>`, onclick: () => done('#/paint/' + WORD_PAGE[word.w]) }));
@@ -4282,6 +4377,8 @@ const Grown = {
     const draw = () => {
       body.textContent = '';
       body.append(parentAskNext());
+      const a2hs = a2hsPromptEl('grown');
+      if (a2hs) body.append(a2hs);
       const kids = Kids.all();
       if (!kids.length) { body.append(h('div', { class: 'g-card' }, h('h2', null, 'No children yet'), h('p', { class: 'sub' }, 'Add a child in Settings to start.'))); return; }
       this.kidSwitch(body, draw);
@@ -4318,6 +4415,7 @@ const Grown = {
     seg.setAttribute('aria-label', 'Age level');
     return h('section', { class: 'g-card week-mini', 'aria-label': 'This week' },
       h('p', { class: 'week-mini-line', id: 'week-mastered' }, line),
+      h('button', { class: 'g-btn recap-open', type: 'button', onclick: () => showWeeklyRecap(kid) }, 'See this week’s recap'),
       h('div', { class: 'g-field' }, h('span', null, 'Age level'), seg));
   },
   renderCompare(card, chartCard, kid, st) {
@@ -5675,6 +5773,201 @@ function rememberChildName(kid, raw) {
   return typed;
 }
 
+/* ---- weekly recap + Add to Home Screen ----
+   Recap uses only saved lesson rows and the existing day streak.
+   The Home Screen prompt is for returning parents, never the first visit. */
+const WEEKLY_RECAP_KEY = 'kwords.weeklyrecap';
+const A2HS_KEY = 'kwords.a2hs';
+let deferredInstall = null;
+
+function weeklyRecapKid() {
+  return Kids.active() || Kids.all()[0] || null;
+}
+function weeklyRecapStats(kid, today) {
+  const day = today || localDate();
+  const sessions = kid ? Stats.sessions(kid) : [];
+  return {
+    practiced: wordsPracticedThisWeek(sessions, day),
+    mastered: wordsMasteredThisWeek(sessions, day),
+    days: daysPracticedThisWeek(sessions, day),
+    words: weekWordList(sessions, day),
+    streak: dayStreakVisible(loadDayStreak(), day),
+  };
+}
+function recapAlreadyShownThisWeek(today) {
+  return Persist.get(WEEKLY_RECAP_KEY) === weekRange(today || localDate()).start;
+}
+function markRecapShown(today) {
+  Persist.set(WEEKLY_RECAP_KEY, weekRange(today || localDate()).start);
+}
+function canAutoShowWeeklyRecap(kid) {
+  if (!kid || !familyHasPriorDay()) return false;
+  if (recapAlreadyShownThisWeek()) return false;
+  return weeklyRecapStats(kid).practiced > 0;
+}
+function showWeeklyRecap(kid, onClose) {
+  const who = kid || weeklyRecapKid();
+  if (!who) { if (typeof onClose === 'function') onClose(); return false; }
+  const stats = weeklyRecapStats(who);
+  const name = childName(who);
+  markRecapShown();
+  try {
+    track('weekly_recap_shown', { detail: stats.practiced + ' practised, ' + stats.mastered + ' mastered' });
+  } catch (e) { /* never block play */ }
+  const ov = h('div', { class: 'celebrate weekly-recap', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'This week’s reading' });
+  const canvas = h('canvas', { class: 'confetti' });
+  const close = () => {
+    Speech.cancel();
+    ov.remove();
+    document.removeEventListener('keydown', onKey);
+    if (typeof onClose === 'function') onClose();
+  };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  const kpis = h('div', { class: 'recap-kpis' },
+    h('div', { class: 'recap-kpi' }, h('b', null, String(stats.practiced)), h('span', null, stats.practiced === 1 ? 'Word practised' : 'Words practised')),
+    h('div', { class: 'recap-kpi' }, h('b', null, String(stats.mastered)), h('span', null, stats.mastered === 1 ? 'Word mastered' : 'Words mastered')),
+    h('div', { class: 'recap-kpi' }, h('b', null, String(stats.days)), h('span', null, stats.days === 1 ? 'Day played' : 'Days played')));
+  if (stats.streak) {
+    kpis.append(h('div', { class: 'recap-kpi' }, h('b', null, String(stats.streak)), h('span', null, stats.streak === 1 ? 'Day streak' : 'Day streak')));
+  }
+  const words = h('div', { class: 'recap-words', 'aria-label': 'Words this week' });
+  stats.words.slice(0, 8).forEach((w) => {
+    const word = typeof WORD_INDEX !== 'undefined' ? WORD_INDEX[w] : null;
+    words.append(h('span', { class: 'recap-word' }, (word && word.e ? word.e + ' ' : '') + w));
+  });
+  const lead = stats.practiced
+    ? (name ? `${name} kept reading this week.` : 'You kept reading this week.')
+    : 'A new week is ready when you are.';
+  const bits = [
+    canvas,
+    h('div', { html: logoSVG(48) }),
+    h('h1', { class: 'big-title' }, 'This week!'),
+    h('p', { class: 'recap-lead' }, lead),
+    stats.streak ? streakBadgeEl() : null,
+    kpis,
+    stats.words.length ? words : h('p', { class: 'recap-lead' }, 'No words practised this week yet.'),
+    h('button', { class: 'btn sun big', type: 'button', onclick: close }, 'Keep playing'),
+  ];
+  bits.forEach((node) => { if (node) ov.append(node); });
+  $('#overlay-root').append(ov);
+  document.addEventListener('keydown', onKey);
+  try { confetti(canvas); } catch (e) { /* reduced motion or missing canvas */ }
+  try { Sound.cheer(); } catch (e) { /* muted */ }
+  try { speakIfClip('Great job, superstar!'); } catch (e) { /* no clip is fine */ }
+  const keep = $('button', ov);
+  if (keep) setTimeout(() => keep.focus(), 40);
+  return true;
+}
+function maybeShowWeeklyRecap(kid, onClose) {
+  if (!canAutoShowWeeklyRecap(kid)) return false;
+  return showWeeklyRecap(kid, onClose);
+}
+
+function isStandaloneApp() {
+  try {
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+  } catch (e) { /* matchMedia missing */ }
+  return !!navigator.standalone;
+}
+function isIosDevice() {
+  const ua = navigator.userAgent || '';
+  if (/iPad|iPhone|iPod/.test(ua)) return true;
+  return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+}
+function a2hsRead() {
+  try {
+    const raw = JSON.parse(Persist.get(A2HS_KEY) || 'null');
+    if (raw && typeof raw === 'object') return raw;
+  } catch (e) { /* a bad save starts fresh */ }
+  return {};
+}
+function a2hsWrite(next) {
+  Persist.set(A2HS_KEY, JSON.stringify(next || {}));
+}
+function shouldShowA2hs() {
+  if (isStandaloneApp()) return false;
+  const st = a2hsRead();
+  if (st.installed) return false;
+  if (typeof st.dismissed === 'string' && st.dismissed) {
+    const gap = daysBetween(st.dismissed, localDate());
+    if (gap < 14) return false;
+  }
+  return familyHasPriorDay();
+}
+function dismissA2hs() {
+  const st = a2hsRead();
+  st.dismissed = localDate();
+  a2hsWrite(st);
+  try { track('a2hs_prompt_dismissed'); } catch (e) { /* never block the page */ }
+}
+function markA2hsInstalled() {
+  const st = a2hsRead();
+  if (st.installed) return;
+  st.installed = true;
+  a2hsWrite(st);
+  try { track('a2hs_installed'); } catch (e) { /* never block the page */ }
+}
+function noteA2hsShown() {
+  if (SessionPersist.get('kwords.track.a2hs_prompt_shown')) return;
+  SessionPersist.set('kwords.track.a2hs_prompt_shown', '1');
+  try { track('a2hs_prompt_shown'); } catch (e) { /* never block the page */ }
+}
+async function promptA2hsInstall(card) {
+  if (deferredInstall && typeof deferredInstall.prompt === 'function') {
+    try {
+      deferredInstall.prompt();
+      const choice = await deferredInstall.userChoice;
+      deferredInstall = null;
+      if (choice && choice.outcome === 'accepted') {
+        markA2hsInstalled();
+        if (card) card.remove();
+        return;
+      }
+      dismissA2hs();
+      if (card) card.remove();
+    } catch (e) {
+      deferredInstall = null;
+    }
+    return;
+  }
+  const note = card && $('.a2hs-fallback', card);
+  if (note) {
+    note.hidden = false;
+    note.textContent = 'Open the browser menu and tap Install app, or Add to Home Screen.';
+  }
+}
+function a2hsPromptEl(kind) {
+  if (!shouldShowA2hs()) return null;
+  noteA2hsShown();
+  const ios = isIosDevice();
+  const grown = kind === 'grown';
+  const card = h(grown ? 'section' : 'aside', {
+    class: grown ? 'g-card a2hs-card' : 'a2hs-card',
+    'aria-label': 'Add Kwords to the Home Screen',
+  });
+  const hide = () => { dismissA2hs(); card.remove(); };
+  card.append(
+    h('h2', null, 'Keep Kwords on the Home Screen'),
+    h('p', null, ios
+      ? 'On iPhone or iPad, tap Share, then Add to Home Screen. Lessons stay one tap away.'
+      : 'Add Kwords to this phone so the next lesson is one tap away.'));
+  const actions = h('div', { class: 'a2hs-actions' });
+  if (ios) {
+    actions.append(h('button', { class: grown ? 'g-btn' : 'btn small', type: 'button', onclick: hide }, 'Not now'));
+  } else {
+    actions.append(
+      h('button', { class: grown ? 'g-btn primary' : 'btn small sun', type: 'button', onclick: () => promptA2hsInstall(card) }, 'Add to Home Screen'),
+      h('button', { class: grown ? 'g-btn' : 'btn small', type: 'button', onclick: hide }, 'Not now'));
+  }
+  card.append(actions, h('p', { class: 'a2hs-fallback', hidden: true }));
+  return card;
+}
+function registerKwordsWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  if (location.protocol === 'file:') return;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
 const Screens = {
   welcome(root) {
     const scr = h('div', { class: 'screen kid' });
@@ -5792,6 +6085,7 @@ const Screens = {
       h('p', { class: 'center', style: { color: 'var(--ink-2)', fontWeight: '700', margin: '0' } }, 'Your word is waiting.'),
       h('button', { class: 'btn sun big pulse', type: 'button', onclick: () => startFreeLesson(kid) }, 'Let’s play'),
       Stats.learnedWords(kid).length ? h('button', { class: 'btn sea block', type: 'button', id: 'play-again', onclick: () => go('#/review') }, 'Play again') : null,
+      a2hsPromptEl(),
       h('button', { class: 'grown-link', type: 'button', html: `${icon('lock', 18)}<span>Grown-ups? Sign in</span>`, onclick: async () => {
         if (!(await parentGate())) return;
         View.accountMode = 'signin';
@@ -5920,6 +6214,8 @@ const Screens = {
     Stats.weekDots(kid).forEach((d) => week.append(h('div', { class: 'day' + (d.done ? ' done' : '') + (d.today ? ' today' : '') },
       h('span', { class: 'dot', html: d.done ? icon('star', 20) : '' }), d.label)));
     col.append(streakBadgeEl(), card, tiles, h('div', { class: 'week-label' }, 'This week'), week);
+    const homeA2hs = a2hsPromptEl();
+    if (homeA2hs) col.append(homeA2hs);
     scr.append(this.kidTop(kid), col);
     root.append(scr);
   },
@@ -6640,6 +6936,16 @@ function boot() {
   track('visit');
   noteReturnVisit();
   Auth.captureUrl();
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstall = e;
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredInstall = null;
+    markA2hsInstalled();
+    $$('.a2hs-card').forEach((card) => card.remove());
+  });
+  registerKwordsWorker();
   document.title = CONFIG.appName;
   let audioWarmed = false;
   const unlock = () => {
@@ -6675,7 +6981,7 @@ function boot() {
     Store.save();
   }
   setTimeout(() => Cloud.flush(), 1200);
-  window.__kw = { Store, Kids, Plan, Stats, Lesson, Cloud, Art, WORDS, Speech, Sound, StrokeFont, render, go, LetterFall };
+  window.__kw = { Store, Kids, Plan, Stats, Lesson, Cloud, Art, WORDS, Speech, Sound, StrokeFont, render, go, LetterFall, showWeeklyRecap, weeklyRecapStats, a2hsPromptEl };
 }
 boot();
 
