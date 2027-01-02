@@ -890,7 +890,11 @@ alter table public.kw_events add constraint kw_events_event_check
     'hero_play'::text,
     'trial_started_no_card'::text,
     'return_visit'::text,
-    'parent_feedback'::text
+    'parent_feedback'::text,
+    'weekly_recap_shown'::text,
+    'a2hs_prompt_shown'::text,
+    'a2hs_prompt_dismissed'::text,
+    'a2hs_installed'::text
   ]));
 
 alter table public.kw_events drop constraint if exists kw_events_detail_check;

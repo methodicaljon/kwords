@@ -201,6 +201,53 @@ test('the page offers a playable first word and a no-card trial', () => {
   assert.match(migration, /detail text/);
 });
 
+test('weekly recap counts only real sessions from this week', () => {
+  const fn = new Function(
+    [
+      extractFunction(html, 'weekRange'),
+      extractFunction(html, 'sessionDay'),
+      extractFunction(html, 'inWeek'),
+      extractFunction(html, 'weekWordList'),
+      extractFunction(html, 'wordsPracticedThisWeek'),
+      extractFunction(html, 'daysPracticedThisWeek'),
+      extractFunction(html, 'wordsMasteredThisWeek'),
+    ].join('\n') + '\nreturn { wordsPracticedThisWeek, daysPracticedThisWeek, wordsMasteredThisWeek, weekWordList };',
+  )();
+  const sessions = [
+    { word: 'cat', mastered: true, session_date: '2026-12-28' },
+    { word: 'dog', mastered: true, session_date: '2026-12-29' },
+    { word: 'cat', mastered: false, session_date: '2026-12-30' },
+    { word: 'sun', mastered: true, session_date: '2026-12-21' },
+  ];
+  assert.equal(fn.wordsPracticedThisWeek(sessions, '2026-12-30'), 2);
+  assert.equal(fn.daysPracticedThisWeek(sessions, '2026-12-30'), 3);
+  assert.equal(fn.wordsMasteredThisWeek(sessions, '2026-12-30'), 2);
+  assert.deepEqual(fn.weekWordList(sessions, '2026-12-30'), ['cat', 'dog']);
+  assert.equal(fn.wordsPracticedThisWeek([], '2026-12-30'), 0);
+});
+
+test('returning parents can see a weekly recap and a Home Screen prompt', () => {
+  assert.match(html, /weekly_recap_shown/);
+  assert.match(html, /a2hs_prompt_shown/);
+  assert.match(html, /a2hs_prompt_dismissed/);
+  assert.match(html, /a2hs_installed/);
+  assert.match(html, /See this week’s recap/);
+  assert.match(html, /Keep Kwords on the Home Screen/);
+  assert.match(html, /Share, then Add to Home Screen/);
+  assert.match(html, /rel="manifest"/);
+  assert.match(html, /serviceWorker/);
+  assert.match(sql, /weekly_recap_shown/);
+  assert.match(sql, /a2hs_installed/);
+  const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20270101160000_weekly_recap_a2hs_events.sql'), 'utf8');
+  assert.match(migration, /weekly_recap_shown/);
+  assert.match(migration, /a2hs_prompt_dismissed/);
+  const manifest = fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8');
+  assert.match(manifest, /"display": "standalone"/);
+  assert.equal(fs.existsSync(path.join(root, 'sw.js')), true);
+  assert.equal(fs.existsSync(path.join(root, 'icon-192.png')), true);
+  assert.equal(fs.existsSync(path.join(root, 'icon-512.png')), true);
+});
+
 test('webhook signature accepts v1 and rejects tampering, staleness, and v0', async () => {
   const payload = JSON.stringify({ id: 'evt_1', type: 'customer.subscription.updated' });
   const secret = 'whsec_test_secret_value';
