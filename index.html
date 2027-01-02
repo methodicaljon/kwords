@@ -589,7 +589,7 @@ table.g-table{width:100%;border-collapse:collapse;font-size:14px}
 }
 .land h1{font-size:clamp(26px,6.7vw,32px);line-height:1.12;margin:0;text-align:center;text-wrap:balance}
 .hero-sub{margin:0;text-align:center;font-weight:700;font-size:16px;line-height:1.3;color:#2E3A66}
-.hero-card{background:#fff;border:3px solid var(--ink);border-radius:26px;box-shadow:var(--lift);padding:6px 12px 10px;display:flex;flex-direction:column;align-items:center;gap:0}
+.hero-card{background:#fff;border:3px solid var(--ink);border-radius:26px;box-shadow:var(--lift);padding:6px 12px 10px;display:flex;flex-direction:column;align-items:center;gap:0;cursor:pointer}
 .hero-cat{font-size:76px;line-height:1;background:none;border:0;padding:2px 8px;min-height:76px;min-width:76px}
 .hero-word{width:min(100%,300px);margin-top:-4px}
 .hero-word .word-svg{width:100%;height:auto;max-height:72px}
@@ -599,6 +599,18 @@ table.g-table{width:100%;border-collapse:collapse;font-size:14px}
 .hero-hear{min-height:48px;font-size:18px;width:100%;box-shadow:var(--lift-sm)}
 .hero-play{width:100%}
 .hero-free{margin:0;text-align:center;font-weight:800;font-size:15px;line-height:1.3;color:#2E3A66}
+.hero-benefit{margin:0;text-align:center;font-weight:800;font-size:16px;line-height:1.35;color:#2E3A66}
+.hero-cta{margin-top:auto;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding-top:8px}
+.hero-play.hero-nudge{animation:hero-nudge 1.8s ease-in-out infinite}
+@keyframes hero-nudge{
+  0%,100%{transform:translateY(0) scale(1)}
+  50%{transform:translateY(-4px) scale(1.025)}
+}
+.hero-trust{margin:0;text-align:center;font-weight:800;font-size:14px;line-height:1.3;color:#2E3A66}
+.hero-hear-link{
+  align-self:center;background:none;border:0;padding:8px 10px;min-height:44px;
+  color:#154A96;font-weight:800;font-size:15px;text-decoration:underline;text-underline-offset:3px;
+}
 /* Day streak: a small calm chip. On the homepage it floats so the hero does not grow. */
 .streak-badge{
   display:inline-flex;align-items:center;gap:5px;align-self:center;
@@ -731,6 +743,7 @@ h1.kid-title.fall-prompt{margin:0;font-size:clamp(24px,6.6vw,38px);line-height:1
   /* Keep the enabled button findable, without a bouncing flash. */
   .pulse{animation:none !important;box-shadow:var(--lift), 0 0 0 4px rgba(76,194,122,.9)}
   .pulse::after{animation:none !important;content:none}
+  .hero-play.hero-nudge{animation:none !important}
 }
 #print-root{display:none}
 @media print{
@@ -2969,9 +2982,10 @@ const Lesson = {
       };
       nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); goNext(); } });
       buttons.append(h('div', { class: 'name-ask' },
-        h('p', { class: 'achieve-note' }, 'What’s their name?'),
+        h('p', { class: 'achieve-note' }, 'What’s their name? Optional.'),
         nameInput,
-        h('button', { class: 'btn leaf big pulse', type: 'button', onclick: goNext }, 'Next word!')));
+        h('button', { class: 'btn leaf big pulse', type: 'button', onclick: goNext }, 'Next word!'),
+        h('button', { class: 'grown-link', type: 'button', onclick: () => { nameInput.value = ''; goNext(); } }, 'Skip for now')));
     } else if (freeWord) {
       buttons.append(h('button', { class: 'btn leaf big pulse', type: 'button', onclick: () => {
         Speech.cancel();
@@ -3024,7 +3038,7 @@ const Lesson = {
       setTimeout(() => Sound.stamp(), 120);
       [...starRow.children].forEach((st, i) => setTimeout(() => { if (i < stars) Sound.tick(); st.style.opacity = '1'; st.firstChild.classList.add('pop'); }, 160 + i * 110));
     }
-    if (askName) { const field = $('input', ov); if (field) setTimeout(() => field.focus(), 350); }
+    if (askName) { const nextBtn = $('.btn.leaf', ov); if (nextBtn) setTimeout(() => nextBtn.focus(), 350); }
     const onHash = () => { ov.remove(); window.removeEventListener('hashchange', onHash); };
     window.addEventListener('hashchange', onHash);
   },
@@ -5998,7 +6012,7 @@ const Screens = {
       View.showAccount = true;
       go('#/');
     };
-    const cat = h('button', { class: 'emoji hero-cat', type: 'button', 'aria-label': 'Cat' }, '🐱');
+    const cat = h('button', { class: 'emoji hero-cat', type: 'button', 'aria-label': 'Play the first word' }, '🐱');
     const wordBox = h('div', { class: 'hero-word', html: StrokeFont.wordSVG('cat', { rules: true, stroke: 16 }) });
     const paintLetter = (i) => {
       $$('.lt', wordBox).forEach((g, k) => {
@@ -6009,13 +6023,16 @@ const Screens = {
         $$('circle', inner).forEach((c) => c.setAttribute('fill', col));
       });
     };
-    cat.onclick = () => {
+    const playFromDemo = () => {
+      track('hero_tap');
+      play();
+    };
+    cat.onclick = (e) => {
+      e.stopPropagation();
       cat.classList.remove('bounce');
       void cat.offsetWidth;
       cat.classList.add('bounce');
-      Sound.pop();
-      Speech.speak('cat');
-      track('hero_tap');
+      playFromDemo();
     };
     const bindLetters = () => {
       $$('.lt', wordBox).forEach((g, i) => {
@@ -6030,22 +6047,26 @@ const Screens = {
         g.insertBefore(hit, g.firstChild);
         g.setAttribute('role', 'button');
         g.tabIndex = 0;
-        g.setAttribute('aria-label', 'Letter ' + ch.toUpperCase());
-        const tap = () => {
+        g.setAttribute('aria-label', 'Play the first word, letter ' + ch.toUpperCase());
+        const tap = (e) => {
+          if (e) e.stopPropagation();
           g.classList.remove('hero-pop');
           void g.getBoundingClientRect();
           g.classList.add('hero-pop');
-          Sound.pop();
-          Speech.speak(letterSay(ch));
-          track('hero_tap');
+          playFromDemo();
         };
         g.addEventListener('click', tap);
         g.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); }
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(e); }
         });
       });
     };
-    const hear = h('button', { class: 'btn sea block hero-hear', type: 'button' }, 'Hear the word');
+    const card = h('div', { class: 'hero-card', role: 'button', tabindex: '0', 'aria-label': 'Play the first word free' }, cat, wordBox);
+    card.addEventListener('click', playFromDemo);
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playFromDemo(); }
+    });
+    const hear = h('button', { class: 'hero-hear-link', type: 'button' }, 'Hear the word');
     hear.onclick = () => {
       track('hero_hear');
       Speech.playSpell('cat', { onLetter: paintLetter });
@@ -6053,12 +6074,12 @@ const Screens = {
     scr.append(h('div', { class: 'land-wrap' },
       h('div', { class: 'land-hero' },
         h('div', { html: logoSVG(40) }),
-        h('h1', { class: 'kid-title' }, 'Help your child learn to read in just 5 minutes a day.'),
-        h('p', { class: 'hero-sub' }, 'Fun, interactive early reading activities for ages 3–6.'),
-        h('div', { class: 'hero-card', 'aria-label': 'The word cat' }, cat, wordBox),
-        hear,
-        h('button', { class: 'btn sun big block hero-play', type: 'button', id: 'try-word-1', onclick: play }, 'Let’s Play! →'),
-        h('p', { class: 'hero-free' }, 'Free to try · No signup · No credit card'),
+        h('h1', { class: 'kid-title' }, 'Help your child learn to read.'),
+        h('p', { class: 'hero-benefit' }, 'Ages 3–6 · about 2 minutes · calm · no signup'),
+        card,
+        h('div', { class: 'hero-cta' },
+          h('button', { class: 'btn sun big block hero-play hero-nudge', type: 'button', id: 'try-word-1', onclick: play }, 'Play the first word free'),
+          h('p', { class: 'hero-trust' }, '3 free words, no signup')),
         streakBadgeEl()),
       h('section', { class: 'land-more', id: 'pricing', 'aria-label': 'After the free trial' },
         h('h2', { class: 'land-h2' }, 'After 30 free days'),
@@ -6066,6 +6087,7 @@ const Screens = {
           h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Yearly · best value'), h('p', null, '$39 a year.'))),
           h('div', { class: 'land-step' }, h('div', null, h('b', null, 'Monthly'), h('p', null, '$6.99 a month.')))),
         h('p', { class: 'land-note' }, 'Same numbers in CAD for Canada and USD everywhere else. No card to start. Upgrade any time.'),
+        hear,
         h('div', { class: 'land-foot' },
           h('button', { type: 'button', onclick: signIn }, 'Sign in'),
           h('span', null, 'getkwords.com')))));
@@ -6889,7 +6911,7 @@ async function render() {
     }
   }
   if (gen !== renderGen) return;
-  if (!Kids.all().length && !grownRoute) { Screens.welcome(app); return; }
+  if (!Kids.all().length && !grownRoute) { Screens.landing(app); return; }
   if (grownRoute) {
     if (Date.now() >= (View.gateUntil || 0)) {
       const ok = await parentGate();

@@ -172,10 +172,10 @@ test('a day streak counts once per calendar day and resets after a miss', () => 
 });
 
 test('the page offers a playable first word and a no-card trial', () => {
-  assert.match(html, /Help your child learn to read in just 5 minutes a day\./);
-  assert.match(html, /Fun, interactive early reading activities for ages 3–6\./);
-  assert.match(html, /Let’s Play! →/);
-  assert.match(html, /Free to try · No signup · No credit card/);
+  assert.match(html, /Help your child learn to read\./);
+  assert.match(html, /Ages 3–6 · about 2 minutes · calm · no signup/);
+  assert.match(html, /Play the first word free/);
+  assert.match(html, /3 free words, no signup/);
   assert.match(html, /Save progress & continue free/);
   assert.match(html, /No credit card required/);
   assert.match(html, /hero_tap/);
@@ -413,7 +413,7 @@ test('weekly mastered count uses the first mastery in the Monday week', () => {
   assert.match(html, /id: 'play-again'/);
   assert.match(html, /id: 'week-mastered'/);
   assert.match(html, /What should we add next\?/);
-  assert.match(html, /Let’s Play!/);
+  assert.match(html, /Play the first word free/);
 });
 
 test('mobile audio unlocks on the first tap and resumes after the tab is shown', () => {
